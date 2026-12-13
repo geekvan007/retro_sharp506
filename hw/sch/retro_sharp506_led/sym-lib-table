@@ -1,0 +1,4 @@
+(sym_lib_table
+ (version 7)
+ (lib (name "Sharp506")(type "KiCad")(uri "${KIPRJMOD}/Sharp506.kicad_sym")(options "")(descr "Retro Sharp 506"))
+)

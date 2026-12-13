@@ -1,0 +1,111 @@
+(footprint "DIP2P_2.54"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 -2 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a07ee271-a31e-46d5-8ed4-cdcff397bb02")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
+	(property "Value" "DIP2P_2.54"
+		(at 0 2 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d87704ae-3c69-4f48-9e71-e578ce767fbd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "605e4fed-9a76-495c-b501-61086effe84f")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "4c057dd5-8237-4d15-bb5e-a3c9f949fb34")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -2.5 -1.2)
+		(end 2.5 -1.2)
+		(stroke
+			(width 0.127)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "a9740642-abca-4a52-b3d0-799daa930294")
+	)
+	(fp_line
+		(start -2.5 1.2)
+		(end -2.5 -1.2)
+		(stroke
+			(width 0.127)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "26d8f5fb-b378-49d2-bdd9-f7129a66eb45")
+	)
+	(fp_line
+		(start 2.5 -1.2)
+		(end 2.5 1.2)
+		(stroke
+			(width 0.127)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "6421aa82-42b7-494b-87ff-8d904fa1ed4f")
+	)
+	(fp_line
+		(start 2.5 1.2)
+		(end -2.5 1.2)
+		(stroke
+			(width 0.127)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "611ab938-459c-48df-be06-049f2b9988ab")
+	)
+	(pad "1" thru_hole circle
+		(at -1.27 0)
+		(size 1.524 1.524)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "5a112ff2-1696-438f-8477-5fa4bfc14a0f")
+	)
+	(pad "2" thru_hole circle
+		(at 1.27 0)
+		(size 1.524 1.524)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "1891dace-95d6-4eb0-a892-f2a6c9a06557")
+	)
+	(embedded_fonts no)
+)

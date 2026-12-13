@@ -1,0 +1,4 @@
+(fp_lib_table
+ (version 7)
+ (lib (name "Sharp506")(type "KiCad")(uri "${KIPRJMOD}/Sharp506.pretty")(options "")(descr "Retro Sharp 506"))
+)

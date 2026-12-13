@@ -1,0 +1,1417 @@
+{
+  "chip": "LI3301A (KA612, 1985)",
+  "canvas_px": [
+    47104,
+    43008
+  ],
+  "um_per_px": 0.1345870941667789,
+  "total_extracted_devices": 19060,
+  "pads": [
+    {
+      "name": "RP",
+      "group": "CLOCK_CTRL",
+      "box": [
+        2973,
+        15269,
+        3716,
+        16012
+      ],
+      "terminals": [
+        "C2.MINUS",
+        "X47.B",
+        "X48.I"
+      ]
+    },
+    {
+      "name": "RN",
+      "group": "CLOCK_CTRL",
+      "box": [
+        2973,
+        16918,
+        3716,
+        17661
+      ],
+      "terminals": [
+        "X43.O"
+      ]
+    },
+    {
+      "name": "VCC",
+      "group": "POWER",
+      "box": [
+        2347,
+        18621,
+        3090,
+        19364
+      ],
+      "terminals": [
+        "C1.PLUS",
+        "R2.MINUS",
+        "M8.S",
+        "M15.S",
+        "M2.S",
+        "M17.S"
+      ]
+    },
+    {
+      "name": "COL1_NOE",
+      "group": "KEY_MATRIX",
+      "box": [
+        2347,
+        32061,
+        3090,
+        32804
+      ],
+      "terminals": [
+        "R10.MINUS",
+        "X5.I"
+      ]
+    },
+    {
+      "name": "COL1",
+      "group": "KEY_MATRIX",
+      "box": [
+        2355,
+        33709,
+        3098,
+        34452
+      ],
+      "terminals": [
+        "X66.O",
+        "X7.I",
+        "X41.B"
+      ]
+    },
+    {
+      "name": "COL2",
+      "group": "KEY_MATRIX",
+      "box": [
+        2371,
+        35032,
+        3114,
+        35775
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL3",
+      "group": "KEY_MATRIX",
+      "box": [
+        2363,
+        36482,
+        3106,
+        37225
+      ],
+      "terminals": [
+        "M13.S",
+        "M16.D"
+      ]
+    },
+    {
+      "name": "COL4",
+      "group": "KEY_MATRIX",
+      "box": [
+        5873,
+        39882,
+        6616,
+        40625
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL5",
+      "group": "KEY_MATRIX",
+      "box": [
+        7704,
+        39874,
+        8447,
+        40617
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL6",
+      "group": "KEY_MATRIX",
+      "box": [
+        9368,
+        39866,
+        10111,
+        40609
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL7",
+      "group": "KEY_MATRIX",
+      "box": [
+        11198,
+        39882,
+        11941,
+        40625
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL8",
+      "group": "KEY_MATRIX",
+      "box": [
+        12862,
+        39874,
+        13605,
+        40617
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL9",
+      "group": "KEY_MATRIX",
+      "box": [
+        14709,
+        39890,
+        15452,
+        40633
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COL10",
+      "group": "KEY_MATRIX",
+      "box": [
+        16333,
+        39866,
+        17076,
+        40609
+      ],
+      "terminals": [
+        "X23.I",
+        "X24.O"
+      ]
+    },
+    {
+      "name": "GND",
+      "group": "POWER",
+      "box": [
+        29575,
+        39874,
+        30318,
+        40617
+      ],
+      "terminals": [
+        "R1.MINUS",
+        "R10.PLUS",
+        "M10.D",
+        "M12.D",
+        "M14.D",
+        "M1.S"
+      ]
+    },
+    {
+      "name": "COM28",
+      "group": "LCD_COM",
+      "box": [
+        34812,
+        40088,
+        35555,
+        40831
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COM27",
+      "group": "LCD_COM",
+      "box": [
+        36469,
+        40088,
+        37212,
+        40831
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG26",
+      "group": "LCD_SEG",
+      "box": [
+        38101,
+        40096,
+        38844,
+        40839
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG25",
+      "group": "LCD_SEG",
+      "box": [
+        39749,
+        40080,
+        40492,
+        40823
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG24",
+      "group": "LCD_SEG",
+      "box": [
+        41413,
+        40088,
+        42156,
+        40831
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG23",
+      "group": "LCD_SEG",
+      "box": [
+        44860,
+        37053,
+        45603,
+        37796
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG22",
+      "group": "LCD_SEG",
+      "box": [
+        44837,
+        35389,
+        45580,
+        36132
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG21",
+      "group": "LCD_SEG",
+      "box": [
+        44829,
+        33757,
+        45572,
+        34500
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG20",
+      "group": "LCD_SEG",
+      "box": [
+        44844,
+        32092,
+        45587,
+        32835
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG19",
+      "group": "LCD_SEG",
+      "box": [
+        44844,
+        30468,
+        45587,
+        31211
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG18",
+      "group": "LCD_SEG",
+      "box": [
+        44860,
+        28812,
+        45603,
+        29555
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG17",
+      "group": "LCD_SEG",
+      "box": [
+        44860,
+        13961,
+        45603,
+        14704
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG16",
+      "group": "LCD_SEG",
+      "box": [
+        44852,
+        12311,
+        45595,
+        13054
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG15",
+      "group": "LCD_SEG",
+      "box": [
+        44860,
+        10678,
+        45603,
+        11421
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG14",
+      "group": "LCD_SEG",
+      "box": [
+        44837,
+        7418,
+        45580,
+        8161
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG13",
+      "group": "LCD_SEG",
+      "box": [
+        44860,
+        5884,
+        45603,
+        6627
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG12",
+      "group": "LCD_SEG",
+      "box": [
+        44856,
+        4204,
+        45599,
+        4947
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG11",
+      "group": "LCD_SEG",
+      "box": [
+        43663,
+        2583,
+        44406,
+        3326
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG10",
+      "group": "LCD_SEG",
+      "box": [
+        42034,
+        2599,
+        42777,
+        3342
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG9",
+      "group": "LCD_SEG",
+      "box": [
+        40366,
+        2591,
+        41109,
+        3334
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG8",
+      "group": "LCD_SEG",
+      "box": [
+        38705,
+        2591,
+        39448,
+        3334
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG7",
+      "group": "LCD_SEG",
+      "box": [
+        15988,
+        2607,
+        16731,
+        3350
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG6",
+      "group": "LCD_SEG",
+      "box": [
+        14313,
+        2607,
+        15056,
+        3350
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG5",
+      "group": "LCD_SEG",
+      "box": [
+        13016,
+        2591,
+        13759,
+        3334
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG4",
+      "group": "LCD_SEG",
+      "box": [
+        10819,
+        2607,
+        11562,
+        3350
+      ],
+      "terminals": []
+    },
+    {
+      "name": "SEG3",
+      "group": "LCD_SEG",
+      "box": [
+        8462,
+        2616,
+        9205,
+        3359
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COM2",
+      "group": "LCD_COM",
+      "box": [
+        6517,
+        3217,
+        7260,
+        3960
+      ],
+      "terminals": []
+    },
+    {
+      "name": "COM1",
+      "group": "LCD_COM",
+      "box": [
+        4246,
+        3189,
+        4989,
+        3932
+      ],
+      "terminals": []
+    },
+    {
+      "name": "ROW1",
+      "group": "KEY_MATRIX",
+      "box": [
+        2363,
+        4820,
+        3106,
+        5563
+      ],
+      "terminals": [
+        "X14.I0",
+        "R6.PLUS"
+      ]
+    },
+    {
+      "name": "ROW2",
+      "group": "KEY_MATRIX",
+      "box": [
+        2355,
+        6170,
+        3098,
+        6913
+      ],
+      "terminals": [
+        "X22.I",
+        "R7.MINUS"
+      ]
+    },
+    {
+      "name": "ROW3",
+      "group": "KEY_MATRIX",
+      "box": [
+        2347,
+        7496,
+        3090,
+        8239
+      ],
+      "terminals": [
+        "R8.PLUS",
+        "X61.I"
+      ]
+    },
+    {
+      "name": "ROW4",
+      "group": "KEY_MATRIX",
+      "box": [
+        2370,
+        8947,
+        3113,
+        9690
+      ],
+      "terminals": [
+        "R9.MINUS",
+        "X62.I"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "rom",
+      "label": "4 KB Masked ROM (32 x 128)",
+      "box": [
+        4900,
+        9600,
+        19800,
+        38600
+      ],
+      "color": "#fbbf24",
+      "desc": "4,096-byte masked ROM array storing the complete 1985 scientific & programmable calculator firmware."
+    },
+    {
+      "id": "cpu",
+      "label": "4-bit CPU / PLA / ALU / LFSR PC",
+      "box": [
+        20100,
+        9600,
+        30400,
+        38600
+      ],
+      "color": "#38bdf8",
+      "desc": "Central control strip: instruction PLA decoder, 63-state LFSR PC, 4x12-bit call stack, and 111-MOS 4-bit active-low BCD ALU."
+    },
+    {
+      "id": "sram",
+      "label": "256 x 4-bit Dual-Bank SRAM",
+      "box": [
+        30700,
+        9600,
+        42400,
+        35800
+      ],
+      "color": "#4ade80",
+      "desc": "Dual-bank (West + East) static RAM storing display digits, math registers, M/K1/K2, STAT accumulators, and LRN programs."
+    },
+    {
+      "id": "lcd",
+      "label": "24-bit LCD Shift Register & Drivers",
+      "box": [
+        18000,
+        3400,
+        42400,
+        9100
+      ],
+      "color": "#c084fc",
+      "desc": "24-bit B/Q segment shift/latch registers, AC phase D generator, and 4-COM backplane bias drivers."
+    },
+    {
+      "id": "key",
+      "label": "10x4 Keyboard Scan Chain (X28 / Z)",
+      "box": [
+        4900,
+        6200,
+        17600,
+        9100
+      ],
+      "color": "#fb7185",
+      "desc": "10-stage column strobe shift register (COL1..COL10) and 4-row active-low sense inputs (ROW1..ROW4)."
+    }
+  ],
+  "subsystems": [
+    {
+      "id": "physical/rom_program",
+      "label": "rom_program",
+      "box": [
+        5860,
+        10484,
+        18938,
+        36294
+      ],
+      "total": 14225,
+      "nmos": 0,
+      "pmos": 0
+    },
+    {
+      "id": "physical/array_read",
+      "label": "array_read",
+      "box": [
+        29324,
+        9314,
+        30458,
+        35457
+      ],
+      "total": 320,
+      "nmos": 160,
+      "pmos": 160
+    },
+    {
+      "id": "physical/net113_shift",
+      "label": "net113_shift",
+      "box": [
+        18877,
+        4016,
+        32565,
+        5714
+      ],
+      "total": 272,
+      "nmos": 72,
+      "pmos": 200
+    },
+    {
+      "id": "physical/lcd_batch",
+      "label": "lcd_batch",
+      "box": [
+        42787,
+        9472,
+        43521,
+        30325
+      ],
+      "total": 162,
+      "nmos": 81,
+      "pmos": 81
+    },
+    {
+      "id": "physical/array_write",
+      "label": "array_write",
+      "box": [
+        29427,
+        9469,
+        29839,
+        35302
+      ],
+      "total": 128,
+      "nmos": 64,
+      "pmos": 64
+    },
+    {
+      "id": "physical/bank_write",
+      "label": "bank_write",
+      "box": [
+        21911,
+        23313,
+        28502,
+        25166
+      ],
+      "total": 101,
+      "nmos": 8,
+      "pmos": 93
+    },
+    {
+      "id": "physical/d0",
+      "label": "d0",
+      "box": [
+        5404,
+        10470,
+        20267,
+        13706
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/d1",
+      "label": "d1",
+      "box": [
+        5404,
+        13705,
+        20267,
+        16941
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/d2",
+      "label": "d2",
+      "box": [
+        5404,
+        16941,
+        20267,
+        20177
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/d3",
+      "label": "d3",
+      "box": [
+        5404,
+        20177,
+        20267,
+        23413
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/d4",
+      "label": "d4",
+      "box": [
+        5404,
+        23412,
+        20267,
+        26648
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/d5",
+      "label": "d5",
+      "box": [
+        5404,
+        26648,
+        20267,
+        29884
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/d6",
+      "label": "d6",
+      "box": [
+        5404,
+        29884,
+        20267,
+        33120
+      ],
+      "total": 97,
+      "nmos": 16,
+      "pmos": 9
+    },
+    {
+      "id": "physical/west_shift",
+      "label": "west_shift",
+      "box": [
+        21193,
+        4016,
+        31895,
+        5816
+      ],
+      "total": 91,
+      "nmos": 21,
+      "pmos": 70
+    },
+    {
+      "id": "physical/com_input",
+      "label": "com_input",
+      "box": [
+        21809,
+        17960,
+        26544,
+        19298
+      ],
+      "total": 87,
+      "nmos": 0,
+      "pmos": 87
+    },
+    {
+      "id": "physical/com_upper_inputs",
+      "label": "com_upper_inputs",
+      "box": [
+        21809,
+        21770,
+        26748,
+        23107
+      ],
+      "total": 84,
+      "nmos": 0,
+      "pmos": 84
+    },
+    {
+      "id": "physical/column_pair_operand",
+      "label": "column_pair_operand",
+      "box": [
+        21809,
+        19092,
+        26544,
+        21614
+      ],
+      "total": 77,
+      "nmos": 0,
+      "pmos": 77
+    },
+    {
+      "id": "physical/array_private",
+      "label": "array_private",
+      "box": [
+        21809,
+        29593,
+        26441,
+        31035
+      ],
+      "total": 67,
+      "nmos": 0,
+      "pmos": 67
+    },
+    {
+      "id": "physical/south_mux_controls",
+      "label": "south_mux_controls",
+      "box": [
+        21913,
+        25268,
+        28502,
+        25940
+      ],
+      "total": 65,
+      "nmos": 5,
+      "pmos": 60
+    },
+    {
+      "id": "physical/rom_driver",
+      "label": "rom_driver",
+      "box": [
+        20575,
+        13635,
+        21297,
+        31240
+      ],
+      "total": 60,
+      "nmos": 30,
+      "pmos": 24
+    },
+    {
+      "id": "physical/row_operand",
+      "label": "row_operand",
+      "box": [
+        21092,
+        32118,
+        23765,
+        33356
+      ],
+      "total": 57,
+      "nmos": 4,
+      "pmos": 53
+    },
+    {
+      "id": "physical/address_mode",
+      "label": "address_mode",
+      "box": [
+        21706,
+        15855,
+        28601,
+        31911
+      ],
+      "total": 52,
+      "nmos": 6,
+      "pmos": 46
+    },
+    {
+      "id": "physical/col3_shift",
+      "label": "col3_shift",
+      "box": [
+        33438,
+        5347,
+        34519,
+        8700
+      ],
+      "total": 51,
+      "nmos": 12,
+      "pmos": 39
+    },
+    {
+      "id": "rom/upper_write_35084_7773",
+      "label": "rom/upper_write_35084_7773",
+      "box": [
+        35393,
+        5347,
+        36474,
+        7153
+      ],
+      "total": 47,
+      "nmos": 12,
+      "pmos": 35
+    },
+    {
+      "id": "rom/upper_write_36935_7824",
+      "label": "rom/upper_write_36935_7824",
+      "box": [
+        37347,
+        5347,
+        38428,
+        7153
+      ],
+      "total": 47,
+      "nmos": 12,
+      "pmos": 35
+    },
+    {
+      "id": "rom/upper_write_38993_8081",
+      "label": "rom/upper_write_38993_8081",
+      "box": [
+        39303,
+        5347,
+        40384,
+        7153
+      ],
+      "total": 47,
+      "nmos": 12,
+      "pmos": 35
+    },
+    {
+      "id": "physical/com_individual",
+      "label": "com_individual",
+      "box": [
+        27265,
+        17754,
+        28601,
+        19298
+      ],
+      "total": 40,
+      "nmos": 20,
+      "pmos": 20
+    },
+    {
+      "id": "physical/array_address_control",
+      "label": "array_address_control",
+      "box": [
+        27265,
+        29387,
+        28601,
+        31139
+      ],
+      "total": 38,
+      "nmos": 19,
+      "pmos": 19
+    },
+    {
+      "id": "physical/lcd_next_pair",
+      "label": "lcd_next_pair",
+      "box": [
+        42787,
+        30885,
+        43520,
+        33619
+      ],
+      "total": 36,
+      "nmos": 18,
+      "pmos": 18
+    },
+    {
+      "id": "physical/lcd_stage",
+      "label": "lcd_stage",
+      "box": [
+        40632,
+        37476,
+        43519,
+        38965
+      ],
+      "total": 36,
+      "nmos": 18,
+      "pmos": 18
+    },
+    {
+      "id": "physical/private_west",
+      "label": "private_west",
+      "box": [
+        22118,
+        16003,
+        24587,
+        16933
+      ],
+      "total": 36,
+      "nmos": 18,
+      "pmos": 18
+    },
+    {
+      "id": "row_select/R3",
+      "label": "row_select/R3",
+      "box": [
+        21194,
+        24657,
+        28601,
+        33201
+      ],
+      "total": 34,
+      "nmos": 9,
+      "pmos": 25
+    },
+    {
+      "id": "row_select/R4",
+      "label": "row_select/R4",
+      "box": [
+        21194,
+        25068,
+        28601,
+        33613
+      ],
+      "total": 34,
+      "nmos": 9,
+      "pmos": 25
+    },
+    {
+      "id": "physical/write_qualifier",
+      "label": "write_qualifier",
+      "box": [
+        21911,
+        36187,
+        28502,
+        36548
+      ],
+      "total": 34,
+      "nmos": 2,
+      "pmos": 32
+    },
+    {
+      "id": "physical/x69_chain",
+      "label": "x69_chain",
+      "box": [
+        16768,
+        4995,
+        17798,
+        6020
+      ],
+      "total": 32,
+      "nmos": 12,
+      "pmos": 20
+    },
+    {
+      "id": "physical/keyboard_Y",
+      "label": "keyboard_Y",
+      "box": [
+        27470,
+        19510,
+        28502,
+        21465
+      ],
+      "total": 32,
+      "nmos": 16,
+      "pmos": 16
+    },
+    {
+      "id": "physical/com_select",
+      "label": "com_select",
+      "box": [
+        21810,
+        34224,
+        26336,
+        34743
+      ],
+      "total": 31,
+      "nmos": 0,
+      "pmos": 31
+    },
+    {
+      "id": "physical/com_upper",
+      "label": "com_upper",
+      "box": [
+        27265,
+        22387,
+        28601,
+        35362
+      ],
+      "total": 30,
+      "nmos": 15,
+      "pmos": 15
+    },
+    {
+      "id": "physical/rom_gate",
+      "label": "rom_gate",
+      "box": [
+        21810,
+        14060,
+        28601,
+        14975
+      ],
+      "total": 30,
+      "nmos": 6,
+      "pmos": 24
+    },
+    {
+      "id": "physical/column_feedback",
+      "label": "column_feedback",
+      "box": [
+        35084,
+        5347,
+        39302,
+        7153
+      ],
+      "total": 30,
+      "nmos": 12,
+      "pmos": 18
+    },
+    {
+      "id": "physical/upper_row_register",
+      "label": "upper_row_register",
+      "box": [
+        23254,
+        4014,
+        31482,
+        5816
+      ],
+      "total": 30,
+      "nmos": 12,
+      "pmos": 18
+    },
+    {
+      "id": "physical/row_shift_decoder",
+      "label": "row_shift_decoder",
+      "box": [
+        22119,
+        13841,
+        23765,
+        14406
+      ],
+      "total": 30,
+      "nmos": 0,
+      "pmos": 30
+    },
+    {
+      "id": "physical/column_pair_select",
+      "label": "column_pair_select",
+      "box": [
+        21913,
+        19504,
+        28502,
+        20226
+      ],
+      "total": 29,
+      "nmos": 1,
+      "pmos": 28
+    },
+    {
+      "id": "physical/low_column_qualifier",
+      "label": "low_column_qualifier",
+      "box": [
+        21913,
+        13327,
+        28502,
+        15282
+      ],
+      "total": 29,
+      "nmos": 4,
+      "pmos": 25
+    },
+    {
+      "id": "physical/OFF_pad_bias",
+      "label": "OFF_pad_bias",
+      "box": [
+        12680,
+        2962,
+        45204,
+        29874
+      ],
+      "total": 28,
+      "nmos": 14,
+      "pmos": 14
+    },
+    {
+      "id": "physical/upper_write",
+      "label": "upper_write",
+      "box": [
+        34981,
+        7721,
+        38993,
+        8699
+      ],
+      "total": 28,
+      "nmos": 0,
+      "pmos": 28
+    },
+    {
+      "id": "physical/p26_upper",
+      "label": "p26_upper",
+      "box": [
+        20580,
+        28721,
+        28601,
+        39431
+      ],
+      "total": 27,
+      "nmos": 7,
+      "pmos": 20
+    },
+    {
+      "id": "physical/col8",
+      "label": "col8",
+      "box": [
+        12447,
+        27014,
+        21297,
+        40320
+      ],
+      "total": 26,
+      "nmos": 12,
+      "pmos": 13
+    },
+    {
+      "id": "physical/startup",
+      "label": "startup",
+      "box": [
+        3239,
+        5454,
+        33128,
+        27175
+      ],
+      "total": 25,
+      "nmos": 12,
+      "pmos": 13
+    },
+    {
+      "id": "physical/borrow_sample",
+      "label": "borrow_sample",
+      "box": [
+        21810,
+        34795,
+        25101,
+        35257
+      ],
+      "total": 24,
+      "nmos": 0,
+      "pmos": 24
+    },
+    {
+      "id": "physical/col_write_pair",
+      "label": "col_write_pair",
+      "box": [
+        24895,
+        20843,
+        28601,
+        21976
+      ],
+      "total": 24,
+      "nmos": 10,
+      "pmos": 14
+    },
+    {
+      "id": "physical/west_column_register",
+      "label": "west_column_register",
+      "box": [
+        34673,
+        5347,
+        38736,
+        7153
+      ],
+      "total": 24,
+      "nmos": 9,
+      "pmos": 15
+    },
+    {
+      "id": "physical/col_write",
+      "label": "col_write",
+      "box": [
+        22119,
+        9830,
+        24177,
+        11788
+      ],
+      "total": 23,
+      "nmos": 0,
+      "pmos": 23
+    },
+    {
+      "id": "physical/alt_clock",
+      "label": "alt_clock",
+      "box": [
+        3132,
+        20910,
+        4168,
+        21865
+      ],
+      "total": 22,
+      "nmos": 11,
+      "pmos": 11
+    },
+    {
+      "id": "physical/div51",
+      "label": "div51",
+      "box": [
+        6172,
+        7105,
+        7101,
+        8130
+      ],
+      "total": 22,
+      "nmos": 11,
+      "pmos": 11
+    },
+    {
+      "id": "physical/rom_addr",
+      "label": "rom_addr",
+      "box": [
+        19239,
+        4118,
+        27366,
+        36858
+      ],
+      "total": 22,
+      "nmos": 14,
+      "pmos": 8
+    },
+    {
+      "id": "physical/col_write_zero",
+      "label": "col_write_zero",
+      "box": [
+        21913,
+        26298,
+        28502,
+        26919
+      ],
+      "total": 22,
+      "nmos": 2,
+      "pmos": 20
+    },
+    {
+      "id": "physical/bank_select",
+      "label": "bank_select",
+      "box": [
+        22118,
+        13945,
+        28502,
+        23518
+      ],
+      "total": 21,
+      "nmos": 4,
+      "pmos": 17
+    },
+    {
+      "id": "physical/preceding_operand",
+      "label": "preceding_operand",
+      "box": [
+        21911,
+        37216,
+        24485,
+        39790
+      ],
+      "total": 21,
+      "nmos": 7,
+      "pmos": 14
+    },
+    {
+      "id": "physical/upper_common",
+      "label": "upper_common",
+      "box": [
+        21706,
+        31756,
+        28502,
+        32271
+      ],
+      "total": 21,
+      "nmos": 2,
+      "pmos": 19
+    }
+  ]
+}

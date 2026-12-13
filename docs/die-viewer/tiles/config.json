@@ -1,0 +1,93 @@
+{
+  "chip": "LI3301A (1985)",
+  "tile_size": 1024,
+  "full_width": 47104,
+  "full_height": 43008,
+  "um_per_px": 0.1345870941667789,
+  "format": "webp",
+  "base_url": "tiles",
+  "layers": [
+    {
+      "id": "top",
+      "name": "TOP (Metal / Pads)",
+      "levels": [
+        {
+          "z": 0,
+          "imgs_level": 6,
+          "scale_div": 64,
+          "cols": 1,
+          "rows": 1
+        },
+        {
+          "z": 1,
+          "imgs_level": 5,
+          "scale_div": 32,
+          "cols": 2,
+          "rows": 2
+        },
+        {
+          "z": 2,
+          "imgs_level": 4,
+          "scale_div": 16,
+          "cols": 3,
+          "rows": 3
+        },
+        {
+          "z": 3,
+          "imgs_level": 3,
+          "scale_div": 8,
+          "cols": 6,
+          "rows": 6
+        },
+        {
+          "z": 4,
+          "imgs_level": 2,
+          "scale_div": 4,
+          "cols": 12,
+          "rows": 11
+        }
+      ]
+    },
+    {
+      "id": "st",
+      "name": "ST (Poly / Diffusion)",
+      "levels": [
+        {
+          "z": 0,
+          "imgs_level": 6,
+          "scale_div": 64,
+          "cols": 1,
+          "rows": 1
+        },
+        {
+          "z": 1,
+          "imgs_level": 5,
+          "scale_div": 32,
+          "cols": 2,
+          "rows": 2
+        },
+        {
+          "z": 2,
+          "imgs_level": 4,
+          "scale_div": 16,
+          "cols": 3,
+          "rows": 3
+        },
+        {
+          "z": 3,
+          "imgs_level": 3,
+          "scale_div": 8,
+          "cols": 6,
+          "rows": 6
+        },
+        {
+          "z": 4,
+          "imgs_level": 2,
+          "scale_div": 4,
+          "cols": 12,
+          "rows": 11
+        }
+      ]
+    }
+  ]
+}

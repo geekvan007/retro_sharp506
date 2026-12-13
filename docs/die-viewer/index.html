@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LI3301A (1985) Interactive Silicon Die Viewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; }
+  #app { display: flex; width: 100%; height: 100%; }
+  #sidebar {
+    width: 300px; min-width: 260px; background: #161b22; border-right: 1px solid #30363d;
+    display: flex; flex-direction: column; z-index: 10; user-select: none;
+  }
+  .hdr { padding: 14px 16px; border-bottom: 1px solid #30363d; }
+  .hdr h1 { font-size: 15px; font-weight: 700; color: #79c0ff; letter-spacing: 0.3px; }
+  .hdr p  { font-size: 11px; color: #8b949e; margin-top: 3px; }
+  .sec { padding: 12px 16px; border-bottom: 1px solid #21262d; }
+  .sec-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #8b949e; margin-bottom: 8px; }
+  .btn-row { display: flex; gap: 6px; }
+  button {
+    flex: 1; background: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px;
+    padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.12s;
+  }
+  button:hover { background: #30363d; color: #fff; }
+  button.active { background: #1f6feb; border-color: #388bfd; color: #fff; }
+  .slider-row { margin-top: 10px; }
+  .slider-lbl { display: flex; justify-content: space-between; font-size: 11px; color: #8b949e; margin-bottom: 4px; }
+  input[type=range] { width: 100%; accent-color: #388bfd; }
+  label.chk { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; font-size: 12px; color: #c9d1d9; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+  #search {
+    width: 100%; background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  #search:focus { border-color: #388bfd; }
+  #list { flex: 1; overflow-y: auto; padding: 6px 10px; }
+  .item {
+    padding: 6px 8px; border-radius: 5px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center; font-size: 12px;
+  }
+  .item:hover { background: #21262d; }
+  .item .tag { font-size: 10px; padding: 1px 6px; border-radius: 10px; background: #21262d; color: #8b949e; }
+  #info-box {
+    padding: 10px 14px; border-top: 1px solid #30363d; background: #0d1117;
+    font-size: 11px; line-height: 1.5; color: #8b949e; min-height: 76px;
+  }
+  #info-box strong { color: #e6edf3; }
+  #viewport { flex: 1; position: relative; overflow: hidden; cursor: grab; background: #090c10; }
+  #viewport.dragging { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud {
+    position: absolute; bottom: 14px; left: 14px; background: rgba(13, 17, 23, 0.86);
+    border: 1px solid #30363d; border-radius: 6px; padding: 6px 12px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; color: #c9d1d9;
+    pointer-events: none; backdrop-filter: blur(4px);
+  }
+  #zoom-btns {
+    position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  #zoom-btns button { width: 34px; height: 34px; flex: none; padding: 0; font-size: 16px; background: rgba(22, 27, 34, 0.9); }
+  #status {
+    position: absolute; top: 14px; left: 14px; background: rgba(13, 17, 23, 0.86);
+    border: 1px solid #30363d; border-radius: 6px; padding: 5px 10px; font-size: 11px; color: #79c0ff;
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    #sidebar { width: 220px; min-width: 200px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="hdr">
+      <h1>LI3301A Silicon Die Viewer</h1>
+      <p>1985 4-bit Scientific Calculator IC (KA612)</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Die Layers (Keys: 1 / 2 / B)</div>
+      <div class="btn-row">
+        <button id="btn-top" class="active">TOP Metal</button>
+        <button id="btn-blend">50/50</button>
+        <button id="btn-st">ST Poly</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>TOP (Metal)</span><span id="blend-val">0% ST</span><span>ST (Poly)</span></div>
+        <input id="blend-slider" type="range" min="0" max="100" value="0">
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Parsed Overlays</div>
+      <label class="chk"><input type="checkbox" id="chk-pads" checked><span class="swatch" style="background:#38bdf8"></span>Bond Pads (47)</label>
+      <label class="chk"><input type="checkbox" id="chk-blocks" checked><span class="swatch" style="background:#fbbf24"></span>Functional Blocks (ROM / CPU / SRAM)</label>
+      <label class="chk"><input type="checkbox" id="chk-subs"><span class="swatch" style="background:#a78bfa"></span>Extracted Subsystems (60 / 19k devices)</label>
+    </div>
+
+    <div class="sec" style="padding-bottom:8px;">
+      <div class="sec-title">Jump to Pad / Block / Subsystem</div>
+      <input id="search" type="text" placeholder="Filter (e.g. SEG3, COM1, ROM, alu)...">
+    </div>
+    <div id="list"></div>
+
+    <div id="info-box">
+      <strong>Controls:</strong> Drag to pan, scroll to zoom, click any annotation to inspect. Press <strong>F</strong> to fit die.
+    </div>
+  </aside>
+
+  <main id="viewport">
+    <canvas id="canvas"></canvas>
+    <div id="status">Loading die metadata...</div>
+    <div id="zoom-btns">
+      <button id="btn-zin" title="Zoom In (+)">+</button>
+      <button id="btn-zout" title="Zoom Out (-)">−</button>
+      <button id="btn-fit" title="Fit Die (F)">⤢</button>
+    </div>
+    <div id="hud">X: 0 px | Y: 0 px | 0.0 µm, 0.0 µm | Zoom: 100%</div>
+  </main>
+</div>
+
+<script>
+(async function () {
+  const qs = new URLSearchParams(location.search);
+  const customBase = qs.get('tiles'); // Optional external CDN (e.g. Cloudflare R2)
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const viewport = document.getElementById('viewport');
+  const hud = document.getElementById('hud');
+  const statusEl = document.getElementById('status');
+  const infoBox = document.getElementById('info-box');
+  const listEl = document.getElementById('list');
+  const searchEl = document.getElementById('search');
+  const blendSlider = document.getElementById('blend-slider');
+  const blendVal = document.getElementById('blend-val');
+  const chkPads = document.getElementById('chk-pads');
+  const chkBlocks = document.getElementById('chk-blocks');
+  const chkSubs = document.getElementById('chk-subs');
+
+  const cfgUrl = customBase ? `${customBase.replace(/\/+$/, '')}/config.json` : 'tiles/config.json';
+  const [cfg, ann] = await Promise.all([
+    fetch(cfgUrl).then(r => r.json()),
+    fetch('annotations.json').then(r => r.json()).catch(() => ({ pads: [], blocks: [], subsystems: [] }))
+  ]);
+
+  const tileBase = customBase ? customBase.replace(/\/+$/, '') : (cfg.base_url || 'tiles');
+  const W = cfg.full_width;
+  const H = cfg.full_height;
+  const TILE = cfg.tile_size;
+  const UM_PER_PX = cfg.um_per_px || 0.1345870941667789;
+  const FMT = cfg.format || 'webp';
+  const layersById = {};
+  for (const l of cfg.layers) layersById[l.id] = l;
+
+  statusEl.textContent = `${cfg.chip} • ${W.toLocaleString()}×${H.toLocaleString()} px • ${(ann.pads||[]).length} pads • ${(ann.total_extracted_devices||0).toLocaleString()} devices`;
+
+  // Camera: world (full-res px) -> screen: sx = (wx - cam.x) * cam.scale + cw/2
+  const cam = { x: W / 2, y: H / 2, scale: 0.02 };
+  let stAlpha = 0.0; // 0 = TOP only, 1 = ST only
+  let selectedItem = null;
+  let dirty = true;
+
+  // LRU Tile cache
+  const tileCache = new Map();
+  const MAX_CACHE = 420;
+  function getTile(layerId, z, col, row) {
+    const key = `${layerId}/${z}/${col}_${row}`;
+    let entry = tileCache.get(key);
+    if (entry) {
+      tileCache.delete(key);
+      tileCache.set(key, entry);
+      return entry;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    entry = { img, loaded: false, failed: false };
+    img.onload = () => { entry.loaded = true; dirty = true; };
+    img.onerror = () => { entry.failed = true; };
+    img.src = `${tileBase}/${layerId}/${z}/${col}_${row}.${FMT}`;
+    tileCache.set(key, entry);
+    if (tileCache.size > MAX_CACHE) {
+      const oldest = tileCache.keys().next().value;
+      tileCache.delete(oldest);
+    }
+    return entry;
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(viewport.clientWidth * dpr));
+    canvas.height = Math.max(1, Math.floor(viewport.clientHeight * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dirty = true;
+  }
+
+  function fitDie() {
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    cam.x = W / 2;
+    cam.y = H / 2;
+    cam.scale = Math.min((vw - 40) / W, (vh - 40) / H);
+    dirty = true;
+  }
+
+  function zoomToBox(box) {
+    const [x0, y0, x1, y1] = box;
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    cam.x = (x0 + x1) / 2;
+    cam.y = (y0 + y1) / 2;
+    const bw = Math.max(400, (x1 - x0) * 2.2);
+    const bh = Math.max(400, (y1 - y0) * 2.2);
+    cam.scale = Math.min(0.6, Math.max(0.01, Math.min(vw / bw, vh / bh)));
+    dirty = true;
+  }
+
+  function worldToScreen(wx, wy) {
+    return [
+      (wx - cam.x) * cam.scale + viewport.clientWidth / 2,
+      (wy - cam.y) * cam.scale + viewport.clientHeight / 2
+    ];
+  }
+  function screenToWorld(sx, sy) {
+    return [
+      (sx - viewport.clientWidth / 2) / cam.scale + cam.x,
+      (sy - viewport.clientHeight / 2) / cam.scale + cam.y
+    ];
+  }
+
+  function pickLevel(layer) {
+    // Choose coarsest level whose scale_div <= 1 / cam.scale (or finest available)
+    const desiredDiv = 1 / Math.max(cam.scale, 1e-6);
+    let chosen = layer.levels[layer.levels.length - 1];
+    for (const lv of layer.levels) {
+      if (lv.scale_div <= desiredDiv * 1.15) {
+        chosen = lv;
+        break;
+      }
+    }
+    return chosen;
+  }
+
+  function drawLayer(layerId, alpha) {
+    if (alpha <= 0.001) return;
+    const layer = layersById[layerId];
+    if (!layer) return;
+    const lv = pickLevel(layer);
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    const [wx0, wy0] = screenToWorld(0, 0);
+    const [wx1, wy1] = screenToWorld(vw, vh);
+
+    const tileWorld = TILE * lv.scale_div;
+    const c0 = Math.max(0, Math.floor(wx0 / tileWorld));
+    const c1 = Math.min(lv.cols - 1, Math.floor(wx1 / tileWorld));
+    const r0 = Math.max(0, Math.floor(wy0 / tileWorld));
+    const r1 = Math.min(lv.rows - 1, Math.floor(wy1 / tileWorld));
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Always paint z=0 overview first as instant background fallback
+    const ov = layer.levels[0];
+    const ovTile = getTile(layerId, ov.z, 0, 0);
+    if (ovTile.loaded) {
+      const [ox, oy] = worldToScreen(0, 0);
+      const ow = TILE * ov.scale_div * cam.scale;
+      ctx.drawImage(ovTile.img, ox, oy, ow, ow);
+    }
+
+    if (lv.z > 0) {
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const t = getTile(layerId, lv.z, c, r);
+          if (t.loaded) {
+            const [sx, sy] = worldToScreen(c * tileWorld, r * tileWorld);
+            const sw = tileWorld * cam.scale;
+            ctx.drawImage(t.img, sx, sy, sw + 0.5, sw + 0.5);
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  const PAD_COLORS = {
+    LCD_SEG: '#38bdf8',
+    LCD_COM: '#c084fc',
+    KEY_MATRIX: '#fbbf24',
+    POWER: '#f87171',
+    CLOCK_CTRL: '#4ade80'
+  };
+
+  function drawBox(box, stroke, fill, label, fontPx, isSelected) {
+    const [x0, y0, x1, y1] = box;
+    const [sx0, sy0] = worldToScreen(x0, y0);
+    const [sx1, sy1] = worldToScreen(x1, y1);
+    const bw = sx1 - sx0, bh = sy1 - sy0;
+    if (sx1 < -20 || sy1 < -20 || sx0 > viewport.clientWidth + 20 || sy0 > viewport.clientHeight + 20) return;
+
+    ctx.fillStyle = fill;
+    ctx.fillRect(sx0, sy0, bw, bh);
+    ctx.strokeStyle = isSelected ? '#ffffff' : stroke;
+    ctx.lineWidth = isSelected ? 2.5 : 1.4;
+    ctx.strokeRect(sx0, sy0, bw, bh);
+
+    if (label && (bw > 18 || isSelected)) {
+      ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Consolas, monospace`;
+      const tw = ctx.measureText(label).width;
+      const lx = sx0 + 4;
+      const inside = (bh > fontPx * 2.5);
+      const ly = inside ? (sy0 + fontPx + 4) : Math.max(fontPx + 4, sy0 - 4);
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.84)';
+      ctx.fillRect(lx - 2, ly - fontPx, tw + 6, fontPx + 3);
+      ctx.fillStyle = isSelected ? '#ffffff' : stroke;
+      ctx.fillText(label, lx + 1, ly - 1);
+    }
+  }
+
+  function render() {
+    if (dirty) {
+      dirty = false;
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      ctx.clearRect(0, 0, vw, vh);
+
+      drawLayer('top', 1.0 - stAlpha);
+      drawLayer('st', stAlpha);
+
+      if (chkBlocks.checked) {
+        for (const b of (ann.blocks || [])) {
+          const sel = selectedItem && selectedItem.ref === b;
+          drawBox(b.box, b.color, b.color + '18', b.label, 12, sel);
+        }
+      }
+      if (chkSubs.checked) {
+        for (const s of (ann.subsystems || [])) {
+          const sel = selectedItem && selectedItem.ref === s;
+          drawBox(s.box, '#a78bfa', 'rgba(167,139,250,0.10)', `${s.label} (${s.total})`, 10, sel);
+        }
+      }
+      if (chkPads.checked) {
+        for (const p of (ann.pads || [])) {
+          const col = PAD_COLORS[p.group] || '#38bdf8';
+          const sel = selectedItem && selectedItem.ref === p;
+          drawBox(p.box, col, col + '26', p.name, 11, sel);
+        }
+      }
+    }
+    requestAnimationFrame(render);
+  }
+
+  // Build searchable sidebar list
+  const allItems = [
+    ...(ann.blocks || []).map(b => ({ type: 'BLOCK', name: b.label, sub: 'Block', box: b.box, ref: b,
+      detail: `<strong>${b.label}</strong><br>${b.desc}` })),
+    ...(ann.pads || []).map(p => ({ type: 'PAD', name: p.name, sub: p.group, box: p.box, ref: p,
+      detail: `<strong>Pad ${p.name}</strong> (${p.group})<br>Box: [${p.box.join(', ')}] px<br>Terminals: ${(p.terminals||[]).join(', ') || '—'}` })),
+    ...(ann.subsystems || []).map(s => ({ type: 'SUB', name: s.label, sub: `${s.total} dev`, box: s.box, ref: s,
+      detail: `<strong>Subsystem: ${s.label}</strong><br>Devices: ${s.total} (NMOS: ${s.nmos}, PMOS: ${s.pmos})<br>Box: [${s.box.join(', ')}] px` })),
+  ];
+
+  function rebuildList() {
+    const q = searchEl.value.trim().toLowerCase();
+    listEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    let shown = 0;
+    for (const it of allItems) {
+      if (q && !it.name.toLowerCase().includes(q) && !it.sub.toLowerCase().includes(q)) continue;
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `<span>${it.name}</span><span class="tag">${it.sub}</span>`;
+      div.onclick = () => {
+        selectedItem = it;
+        if (it.type === 'SUB') chkSubs.checked = true;
+        if (it.type === 'PAD') chkPads.checked = true;
+        if (it.type === 'BLOCK') chkBlocks.checked = true;
+        infoBox.innerHTML = it.detail;
+        zoomToBox(it.box);
+      };
+      frag.appendChild(div);
+      if (++shown >= 150) break;
+    }
+    listEl.appendChild(frag);
+  }
+
+  // Layer UI bindings
+  function setBlend(pct) {
+    pct = Math.max(0, Math.min(100, pct));
+    stAlpha = pct / 100;
+    blendSlider.value = pct;
+    blendVal.textContent = pct === 0 ? 'TOP only' : (pct === 100 ? 'ST only' : `${pct}% ST`);
+    document.getElementById('btn-top').classList.toggle('active', pct === 0);
+    document.getElementById('btn-st').classList.toggle('active', pct === 100);
+    document.getElementById('btn-blend').classList.toggle('active', pct > 0 && pct < 100);
+    dirty = true;
+  }
+  document.getElementById('btn-top').onclick = () => setBlend(0);
+  document.getElementById('btn-blend').onclick = () => setBlend(50);
+  document.getElementById('btn-st').onclick = () => setBlend(100);
+  blendSlider.oninput = () => setBlend(parseInt(blendSlider.value, 10));
+  chkPads.onchange = chkBlocks.onchange = chkSubs.onchange = () => { dirty = true; };
+  searchEl.oninput = rebuildList;
+
+  // Mouse pan & zoom
+  let dragging = false, lastX = 0, lastY = 0;
+  viewport.addEventListener('mousedown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    viewport.classList.add('dragging');
+  });
+  window.addEventListener('mouseup', () => {
+    dragging = false; viewport.classList.remove('dragging');
+  });
+  window.addEventListener('mousemove', e => {
+    const rect = viewport.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    if (dragging) {
+      cam.x -= (e.clientX - lastX) / cam.scale;
+      cam.y -= (e.clientY - lastY) / cam.scale;
+      lastX = e.clientX; lastY = e.clientY;
+      dirty = true;
+    }
+    if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      const [wx, wy] = screenToWorld(sx, sy);
+      hud.textContent = `X: ${Math.round(wx)} px | Y: ${Math.round(wy)} px | ${(wx*UM_PER_PX).toFixed(1)} µm, ${(wy*UM_PER_PX).toFixed(1)} µm | Zoom: ${(cam.scale*100).toFixed(1)}%`;
+    }
+  });
+  viewport.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const [wx, wy] = screenToWorld(sx, sy);
+    const factor = e.deltaY < 0 ? 1.25 : 0.8;
+    cam.scale = Math.max(0.006, Math.min(2.0, cam.scale * factor));
+    cam.x = wx - (sx - rect.width / 2) / cam.scale;
+    cam.y = wy - (sy - rect.height / 2) / cam.scale;
+    dirty = true;
+  }, { passive: false });
+
+  document.getElementById('btn-zin').onclick = () => { cam.scale = Math.min(2.0, cam.scale * 1.4); dirty = true; };
+  document.getElementById('btn-zout').onclick = () => { cam.scale = Math.max(0.006, cam.scale / 1.4); dirty = true; };
+  document.getElementById('btn-fit').onclick = fitDie;
+
+  window.addEventListener('keydown', e => {
+    if (document.activeElement === searchEl) return;
+    if (e.key === '1') setBlend(0);
+    else if (e.key === '2') setBlend(100);
+    else if (e.key === 'b' || e.key === 'B') setBlend(50);
+    else if (e.key === 'f' || e.key === 'F') fitDie();
+    else if (e.key === '+' || e.key === '=') { cam.scale = Math.min(2.0, cam.scale * 1.35); dirty = true; }
+    else if (e.key === '-') { cam.scale = Math.max(0.006, cam.scale / 1.35); dirty = true; }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  fitDie();
+  rebuildList();
+  setBlend(0);
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
