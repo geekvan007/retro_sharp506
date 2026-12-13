@@ -1,5 +1,5 @@
 @echo off
-set PATH=C:\msys64\mingw64\bin;%PATH%
+set PATH=%PATH%;C:\msys64\mingw64\bin
 if not exist "%~dp0li3301a_skin.h" (
     echo Generating li3301a_skin.h from skin_el506.png...
     python "%~dp0prepare_skin.py"
