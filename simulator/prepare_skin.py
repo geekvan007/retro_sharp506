@@ -2,7 +2,6 @@
 41-button hitboxes, render a visual verification image (skin_debug_boxes.png), and emit
 li3301a_skin.h (embedded 24-bit bottom-up BGR DIB + button/LCD rectangles)."""
 from pathlib import Path
-import numpy as np
 from PIL import Image, ImageDraw
 
 SIM_DIR = Path(__file__).resolve().parent
@@ -96,8 +95,11 @@ def main():
     dbg.save(OUT_DBG)
 
     # Emit 24-bit top-down BGR array (biHeight = -SKIN_H in BITMAPINFOHEADER)
-    arr = np.array(im, dtype=np.uint8)
-    bgr = arr[:, :, ::-1].reshape(-1)
+    raw_rgb = im.tobytes()
+    bgr = bytearray(len(raw_rgb))
+    bgr[0::3] = raw_rgb[2::3]
+    bgr[1::3] = raw_rgb[1::3]
+    bgr[2::3] = raw_rgb[0::3]
     assert len(bgr) == SKIN_W * SKIN_H * 3
 
     lines = [
