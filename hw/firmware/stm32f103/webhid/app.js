@@ -69,14 +69,14 @@ async function readPreferences(r,force) {
   c.rtc=!!(r[1]&4);
   if (c.modern && (force || c.zone===undefined || (wasInMenu && !c.menu) || Date.now()-c.zoneRead>5000)) {
     const offset=await sendText('TZ');
-    if (!/^[+-]\d{2}$/.test(offset) || +offset<-12 || +offset>14) throw Error('设备返回的时区无效');
+    if (!/^[+-]\d{2}$/.test(offset) || +offset<-12 || +offset>14) throw Error('The device returned an invalid UTC offset.');
     c.zone=Number(offset);
     c.zoneRead=Date.now();
   }
   if (session!==c) return;
   const current=clockText(r[6],r[7],r[8]);
   $('currentTime').textContent=c.rtc?displayTime(current):'HH-MM-SS';
-  $('currentZone').textContent=c.modern?zoneText(c.zone):'旧版固件';
+  $('currentZone').textContent=c.modern?zoneText(c.zone):'Legacy firmware';
   c.brightness=r[4];
   if (!changeLevel) {
     $('brightness').value=c.brightness;
@@ -84,13 +84,13 @@ async function readPreferences(r,force) {
   }
   if (!changeZone && c.modern) $('zone').value=hourCode(c.zone);
   if (!changeTime && document.activeElement!==$('manualTime') && c.rtc) $('manualTime').value=current;
-  $('lightHint').textContent=(r[1]&8)?'低电量保护中，实际亮度上限为 25%。':'每档 5%，松开滑块后保存。';
+  $('lightHint').textContent=(r[1]&8)?'Low battery. The display is limited to 25% brightness.':'Adjust in 5% steps. Release the slider to save.';
   if (wasInMenu!==c.menu || hadRtc!==c.rtc) {
     render();
-    if (c.menu) note('正在使用本机菜单。按 = 保存或 ON/C 退出。');
-    else if (!c.modern) note('升级到 1.2.0 或更高版本后可设置时区和同步电脑。','warn');
-    else if (!c.rtc) note('设备时钟未就绪。','warn');
-    else note('已读取设备设置。','good');
+    if (c.menu) note('Device menu open. Press = to save or ON/C to cancel.');
+    else if (!c.modern) note('Update to v1.2.0 or later to set the time zone and sync with your computer.','warn');
+    else if (!c.rtc) note('The device clock is unavailable.','warn');
+    else note('Device settings loaded.','good');
   }
 }
 async function syncClock(requested=false) {
@@ -101,9 +101,9 @@ async function syncClock(requested=false) {
   const value=integral?time:clockText(local.getUTCHours(),local.getUTCMinutes(),local.getUTCSeconds());
   changeTime=changeZone=false;
   await command((requested?'PCSYNC ':'SYNC ')+value+' '+hourCode(zone));
-  if (session.zone!==zone) throw Error('时区回读不一致，请刷新设备状态');
-  note(integral?'已同步电脑时间和时区 · '+zoneText(zone):
-    '电脑时区不是整点，已按设备的 '+zoneText(zone)+' 换算并校时。','good');
+  if (session.zone!==zone) throw Error('The time zone did not match. Refresh the device status.');
+  note(integral?'Time and zone synced · '+zoneText(zone):
+    'Your computer uses a fractional offset. Time synced in '+zoneText(zone)+' using the device time zone.','good');
 }
 $('brightness').oninput=()=>{
   changeLevel=true;
@@ -116,8 +116,8 @@ slider.onchange=async()=>{
   changeLevel=false;
   await task(async()=>{
     await command('BRIGHT '+value);
-    if (session.brightness!==Number(value)) throw Error('亮度回读不一致');
-    note('已保存亮度 '+value+'%。','good');
+    if (session.brightness!==Number(value)) throw Error('The saved brightness differs from the requested value.');
+    note('Brightness saved at '+value+'%.','good');
   });
   if (focused && document.activeElement===document.body && !slider.disabled)
     slider.focus({preventScroll:true});
@@ -141,17 +141,17 @@ $('saveZone').onclick=()=>task(async()=>{
   const zone=$('zone').value;
   changeZone=false;
   await command('TZ '+zone);
-  if (session.zone!==Number(zone)) throw Error('时区回读不一致');
-  note('已设置 '+zoneText(session.zone)+'，设备时间已换算。','good');
+  if (session.zone!==Number(zone)) throw Error('The saved time zone differs from the requested value.');
+  note('Zone set to '+zoneText(session.zone)+'. Device time adjusted.','good');
 });
 $('saveTime').onclick=()=>task(async()=>{
   let value=$('manualTime').value;
   if (value.length===5) value+=':00';
-  if (!/^\d\d:\d\d:\d\d$/.test(value)) throw Error('请输入有效的时、分、秒。');
-  if (changeZone && +$('zone').value!==session.zone) throw Error('请先设置时区，再写入当地时间。');
+  if (!/^\d\d:\d\d:\d\d$/.test(value)) throw Error('Enter valid hours, minutes and seconds.');
+  if (changeZone && +$('zone').value!==session.zone) throw Error('Click Set zone before setting local time.');
   changeTime=false;
   await command('TIME '+value);
-  note('已设置设备时间 '+displayTime(value)+'。','good');
+  note('Device time set to '+displayTime(value)+'.','good');
 });
 
 // Serialize background feature reads and the front-panel SYnC request
@@ -164,7 +164,7 @@ async function pollState() {
       const flags=await snapshot(false);
       if ((flags&0xc0)===0xc0 && !busy && conn===session && conn.modern) await syncClock(true);
     } catch (e) {
-      if (session===conn) note(e.message||'读取失败，请重新连接。','warn');
+      if (session===conn) note(e.message||'Could not read the device. Reconnect and try again.','warn');
     }
   })();
   await polling;
@@ -186,10 +186,10 @@ function render() {
   const s=session?.state;
   const app=s && !s.loader;
   preferenceControls(app);
-  $('status').textContent=app?'已连接':s?'升级模式':'未连接';
+  $('status').textContent=app?'Connected':s?'Update mode':'Disconnected';
   $('status').className=app?'online':s?'loader':'';
-  $('version').textContent=s?.valid?'v'+api.version(s.version):s?'需要恢复':'—';
-  $('connect').textContent=session?'断开连接':waiting?'连接 '+names[+waiting.loader]:'连接设备';
+  $('version').textContent=s?.valid?'v'+api.version(s.version):s?'Recovery needed':'—';
+  $('connect').textContent=session?'Disconnect':waiting?'Connect '+names[+waiting.loader]:'Connect device';
   $('connect').disabled=busy || !supported;
   for (const id of ['clock','keypad','refresh','calc']) $(id).disabled=busy || !app;
   $('calc').disabled ||= !s?.rom;
@@ -198,7 +198,7 @@ function render() {
   $('run').hidden=!s?.loader || !s.valid || writing || s.updating;
   $('run').disabled=busy;
   $('cancel').hidden=!writing;
-  $('upgrade').textContent=writing?'正在写入…':s?.loader?'写入固件':'进入升级模式';
+  $('upgrade').textContent=writing?'Writing…':s?.loader?'Write firmware':'Enter update mode';
   $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsROM && !$('confirm').checked);
   if (!app) {
     showKeypadTest(false);
@@ -214,8 +214,8 @@ async function task(fn) {
   render();
   try { if (polling) await polling; await fn(); }
   catch (error) {
-    const detail=error.name==='NotAllowedError'?'请在浏览器中选择设备。':error.message;
-    tell('操作未完成', detail,'warn');
+    const detail=error.name==='NotAllowedError'?'Select a device in the browser.':error.message;
+    tell('Action incomplete', detail,'warn');
   } finally { busy=false; render(); }
 }
 
@@ -224,8 +224,8 @@ function link(device) {
   let rejectPending;
   function exchange(tx) {
     return new Promise((resolve,reject)=>{
-      if (rejectPending || !device.opened) return reject(Error('设备忙或已断开'));
-      const timer=setTimeout(()=>finish(Error('设备响应超时，请重新连接')),3500);
+      if (rejectPending || !device.opened) return reject(Error('Device busy or disconnected.'));
+      const timer=setTimeout(()=>finish(Error('Device timed out. Reconnect and try again.')),3500);
       function finish(error,result) {
         clearTimeout(timer);
         device.removeEventListener('inputreport',receive);
@@ -242,7 +242,7 @@ function link(device) {
       device.sendReport(0,tx).catch(finish);
     });
   }
-  return {device,exchange,disconnect(){ rejectPending?.(Error('USB 已断开，请重新连接')); }};
+  return {device,exchange,disconnect(){ rejectPending?.(Error('USB disconnected. Reconnect the device.')); }};
 }
 async function close() {
   const old=session;
@@ -255,21 +255,21 @@ function matches(d) {
       d.collections.some(c=>c.usagePage===0xff00 && c.usage===1);
 }
 async function open(device) {
-  if (!device || !matches(device)) throw Error('请选择 Retro 506 或 Retro 506 Loader');
+  if (!device || !matches(device)) throw Error('Select Retro 506 or Retro 506 Loader.');
   const conn=link(device);
   try {
     await device.open();
     const s=conn.state=await api.info(conn.exchange);
     if (s.loader!==(device.productId===2) || (waiting && waiting.uid!==s.uid))
-      throw Error('请连接刚才操作的同一台设备');
+      throw Error('Reconnect the same device to continue.');
     conn.modern=s.version>=0x010200;
     session=conn;
     waiting=null;
     if (s.loader) {
       panel(true);
       expected=null;
-      tell(s.valid?'升级模式已就绪':'恢复模式已就绪',
-           s.valid?'确认升级包后点「写入固件」。写入后无法回退到原应用。':'应用未通过校验。请选择可信的完整升级包重新写入。',s.valid?'':'warn');
+      tell(s.valid?'Ready to update':'Ready for recovery',
+           s.valid?'Check the package and click Write firmware. The previous application cannot be restored automatically.':'Application verification failed. Choose a complete, trusted package and write it again.',s.valid?'':'warn');
       return;
     }
     if (expected) {
@@ -277,8 +277,8 @@ async function open(device) {
       expected=null;
       api.verify(wanted,s);
       progress(100);
-      tell('升级成功','已重连同一台设备，版本、长度和 CRC32 均已核对。','good');
-    } else tell('设备已连接',pkg?'确认版本后进入升级模式。':'选择升级包，或使用本地构建。');
+      tell('Update complete','Reconnected to the same device and verified the version, size and CRC32.','good');
+    } else tell('Device connected',pkg?'Check the version, then enter update mode.':'Choose a package or use the local build.');
     await snapshot();
   } catch (error) {
     if (session!==conn && device.opened) await device.close().catch(()=>{});
@@ -289,7 +289,7 @@ async function reconnect(uid,loader) {
   waiting={uid,loader};
   await close();
   render();
-  tell('正在等待设备重启','正在查找 '+names[+loader]+'…');
+  tell('Waiting for restart','Looking for '+names[+loader]+'…');
   for (let i=0;i<12;i++) {
     await sleep(450);
     const found=(await navigator.hid.getDevices()).filter(d=>matches(d) && d.productId===(loader?2:1));
@@ -298,8 +298,8 @@ async function reconnect(uid,loader) {
       catch(e) { if (session) throw e; }
     }
   }
-  tell(loader?'请连接升级接口':'写入完成，等待重连核验',
-       '点「连接 '+names[+loader]+'」，在浏览器中选择该设备。');
+  tell(loader?'Connect the loader':'Reconnect to verify',
+       'Click Connect '+names[+loader]+' and select it in the browser.');
 }
 
 function display(bytes) {
@@ -337,14 +337,14 @@ async function snapshot(force=true) {
   const view=await conn.device.receiveFeatureReport(0);
   let r=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
   if (r.length===33 && r[0]===0) r=r.subarray(1);
-  if (r.length!==32 || r[0]!==1 || session!==conn) throw Error('无法读取设备状态');
+  if (r.length!==32 || r[0]!==1 || session!==conn) throw Error('Could not read device status.');
   keypad=!!(r[1]&32);
   showKeypadTest(keypad && !(r[1]&64));
   const flags=['LRN','STAT','M','E','GRAD','RAD','DEG'].filter((_,i)=>r[31]&(1<<i));
   $('mode').textContent=(r[1]&64)?'SET':keypad?'PC':(r[1]&1)?'CLOCK':['CALC',...flags].join(' · ');
-  $('rom').textContent=r[1]&2?'已载入':'无';
+  $('rom').textContent=r[1]&2?'Loaded':'Absent';
   const mv=r[2]+256*r[3];
-  $('voltage').textContent=mv?(mv/1000).toFixed(2)+' V':'采样中';
+  $('voltage').textContent=mv?(mv/1000).toFixed(2)+' V':'Measuring…';
   $('keypad').setAttribute('aria-checked',String(keypad));
   $('keypad').textContent=keypad?'ON':'OFF';
   display(r.subarray(19));
@@ -352,7 +352,7 @@ async function snapshot(force=true) {
   return r[1];
 }
 async function command(text) {
-  if (await sendText(text)!=='OK') throw Error('命令未执行，请检查设备菜单和时钟状态。');
+  if (await sendText(text)!=='OK') throw Error('Command rejected. Check the device menu and clock.');
   await sleep(40);
   await snapshot();
 }
@@ -366,22 +366,22 @@ $('refresh').onclick=()=>task(snapshot);
 $('connect').onclick=()=>task(async()=>{
   if (session) {
     await close();
-    note('连接已关闭，请重新连接设备。');
-    tell('连接已关闭','需要继续时，请重新连接设备。');
+    note('Disconnected. Reconnect to change settings.');
+    tell('Disconnected','Reconnect the device to continue.');
     return;
   }
   const devices=await navigator.hid.requestDevice({filters});
-  if (!devices.length) throw Error('没有选择设备');
+  if (!devices.length) throw Error('No device selected.');
   await open(devices.find(matches));
 });
 if (supported) navigator.hid.addEventListener('disconnect',e=>{
   if (session?.device!==e.device) return;
   session.disconnect();
   session=null;
-  if (!busy) tell('设备已断开','重新连接 USB 后，再点「连接设备」。','warn');
+  if (!busy) tell('Device disconnected','Reconnect the USB cable, then click Connect device.','warn');
   render();
 });
-else tell('浏览器无法访问 WebHID','请在桌面 Chrome 或 Edge 中打开本地地址 127.0.0.1。','warn');
+else tell('WebHID unavailable','Open this page at 127.0.0.1 in desktop Chrome or Edge.','warn');
 
 function selectFile(getFile) {
   task(async()=>{
@@ -390,17 +390,17 @@ function selectFile(getFile) {
     $('confirm').checked=false;
     $('overlap').hidden=true;
     $('drop').classList.remove('ready');
-    $('filename').textContent='选择或拖入升级包';
-    $('meta').textContent='仅在本机读取和校验';
+    $('filename').textContent='Choose or drop a .r506 file';
+    $('meta').textContent='Checked locally on this computer';
     const file=await getFile();
-    if (!file || file.size>api.limit+28) throw Error('请选择大小合适的 .r506 升级包');
+    if (!file || file.size>api.limit+28) throw Error('Choose a .r506 package that fits the application area.');
     pkg=api.parse(new Uint8Array(await file.arrayBuffer()));
     $('filename').textContent=file.name || 'retro506.r506';
     $('meta').textContent='v'+api.version(pkg.version)+'  ·  '+pkg.size+' B  ·  '+api.hex(pkg.crc);
     $('drop').classList.add('ready');
     $('overlap').hidden=!pkg.overlapsROM;
-    if (supported) tell('升级包校验通过',!session?'连接设备后可继续。':session.state.loader?
-      '确认版本后点「写入固件」。写入期间请保持供电。':'点击「进入升级模式」，设备将重启为 Retro 506 Loader。','good');
+    if (supported) tell('Package verified',!session?'Connect your device to continue.':session.state.loader?
+      'Check the version and click Write firmware. Keep power connected.':'Click Enter update mode to restart as Retro 506 Loader.','good');
   });
 }
 $('file').onchange=e=>{
@@ -419,7 +419,7 @@ $('drop').ondrop=e=>{
 };
 $('local').onclick=()=>selectFile(async()=>{
   const response=await fetch('retro506.r506',{cache:'no-store'});
-  if (!response.ok) throw Error('未找到本地构建，请先运行 build.py 或选择文件');
+  if (!response.ok) throw Error('Local build missing. Run build.py or choose a file.');
   return response.blob();
 });
 $('confirm').onchange=render;
@@ -440,21 +440,21 @@ $('upgrade').onclick=()=>task(async()=>{
   writing=true;
   progress(0);
   render();
-  tell('正在写入','请保持连接。写入结束后，设备会校验固件并重启。');
+  tell('Writing firmware','Keep the device connected. It will verify the firmware and restart.');
   try {
     expected=await api.install(exchange,pkg,state,(pos,total)=>{
       progress(Math.floor(99*pos/total));
       if (pos===total) {
         $('cancel').hidden=true;
-        tell('正在核验','等待设备完成 Flash 校验。');
+        tell('Verifying firmware','Waiting for the device to verify flash memory.');
       }
     },()=>cancelled);
   } catch (e) {
     if (session) {
       try { session.state=await api.info(exchange); } catch { await close(); }
     }
-    const retry=session?'点「写入固件」从头重试。':'请重新连接 Retro 506 Loader，写入完整升级包。';
-    throw Error((cancelled?'已停止写入':e.message)+'。'+retry);
+    const retry=session?'Click Write firmware to restart from the beginning.':'Reconnect Retro 506 Loader and write the complete package.';
+    throw Error((cancelled?'Write stopped.':e.message.replace(/[.]?$/,'.'))+' '+retry);
   } finally {
     writing=false;
     render();

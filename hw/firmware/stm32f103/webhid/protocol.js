@@ -6,8 +6,8 @@ const Retro506 = (() => {
   const word = (b,i) => new DataView(b.buffer,b.byteOffset,b.byteLength).getUint32(i,true);
   const version = n => [16,8,0].map(s => (n >>> s) & 255).join('.');
   const hex = n => n.toString(16).toUpperCase().padStart(8,'0');
-  const errors = ['','报文格式错误','请先连接升级模式','数据顺序错误','Flash 写入或回读失败',
-                  '固件校验失败','请检查电池和 USB 供电','设备即将重启'];
+  const errors = ['','Invalid packet format','Connect the loader first','Data arrived out of order','Flash write or readback failed',
+                  'Firmware verification failed','Check the battery and USB power','Device restarting'];
   function check(test, message) { if (!test) throw Error(message); }
   function crc32(bytes, seed=0) {
     let crc = ~seed;
@@ -19,18 +19,18 @@ const Retro506 = (() => {
   }
   function parse(bytes) {
     check(bytes.length>=28 && decoder.decode(bytes.subarray(0,8))===magic,
-          '请选择 Retro 506 的 .r506 升级包');
+          'Select a Retro 506 .r506 package');
     const header=bytes.slice(0,28), body=bytes.slice(28);
     const size=word(header,12), v=word(header,16), crc=word(header,20);
-    check(crc32(header.subarray(0,24))===word(header,24),'文件头校验失败');
+    check(crc32(header.subarray(0,24))===word(header,24),'Package header checksum failed');
     check(word(header,8)===base && size===body.length && size>=68 && size<=limit &&
-          !(size%4) && v<=0xffffff,'升级包大小或起始地址不匹配');
+          !(size%4) && v<=0xffffff,'Package size or start address does not match');
     const sp=word(body,0), pc=word(body,4);
     check(sp>0x20000000 && sp<=0x20005000 && !(sp%8) && (pc&1) &&
-          pc>=base+64 && pc<base+size,'应用向量无效');
+          pc>=base+64 && pc<base+size,'Invalid application vectors');
     check(word(body,28)===size && word(body,32)===v && word(body,36)===crc &&
           word(body,40)===0x36303552 &&
-          crc32(body.subarray(44),crc32(body.subarray(0,36)))===crc,'应用 CRC32 校验失败');
+          crc32(body.subarray(44),crc32(body.subarray(0,36)))===crc,'Application CRC32 mismatch');
     return {header,body,version:v,size,crc,overlapsROM:size>limit-4096};
   }
   async function request(exchange, op, offset=0, payload=new Uint8Array()) {
@@ -41,8 +41,8 @@ const Retro506 = (() => {
     const rx=await exchange(tx);
     check(rx.length===64 && rx[0]===0x5a && rx[1]===op && rx[3]<=1 &&
           decoder.decode(rx.subarray(32,40))===magic && word(rx,24)===base &&
-          word(rx,28)===limit,'设备或协议版本不匹配');
-    check(!rx[2],errors[rx[2]] || '设备拒绝了请求');
+          word(rx,28)===limit,'Device or protocol version mismatch');
+    check(!rx[2],errors[rx[2]] || 'Device rejected the request');
     const flags=word(rx,20);
     return {loader:!!rx[3], offset:word(rx,4), version:word(rx,8), crc:word(rx,12),
             size:word(rx,16), valid:!!(flags&1), updating:!!(flags&2), reboot:!!(flags&4),
@@ -51,21 +51,21 @@ const Retro506 = (() => {
   const info = exchange => request(exchange,1);
   async function enter(exchange) {
     const s=await request(exchange,6,0,new TextEncoder().encode(magic));
-    check(s.reboot && !s.loader,'未进入升级模式');
+    check(s.reboot && !s.loader,'Could not enter update mode');
   }
   async function run(exchange) {
     const s=await request(exchange,7);
-    check(s.reboot && s.valid,'没有可启动的应用');
+    check(s.reboot && s.valid,'No bootable application');
   }
   async function install(exchange, pkg, previous, progress=()=>{}, cancelled=()=>false) {
     const before=await info(exchange);
     check(before.loader && !before.reboot && before.uid===previous.uid,
-          '请连接同一台设备的升级接口');
+          'Connect the loader on the same device');
     const {body,header,version,size,crc}=pkg;
-    const stop=()=>check(!cancelled(),'已停止写入，请重新升级');
+    const stop=()=>check(!cancelled(),'Write stopped. Restart the update');
     stop();
     const start=await request(exchange,2,0,header);
-    check(start.updating && start.offset===0,'设备未准备好');
+    check(start.updating && start.offset===0,'Device is not ready');
     let offset=0;
     try {
       while (offset<size) {
@@ -74,7 +74,7 @@ const Retro506 = (() => {
         const ack=await request(exchange,3,offset,body.subarray(offset,offset+count));
         offset+=count;
         check(ack.loader && ack.updating && !ack.valid && ack.offset===offset &&
-              ack.uid===before.uid,'写入进度不一致');
+              ack.uid===before.uid,'Unexpected write offset');
         progress(offset,size);
       }
       stop();
@@ -84,13 +84,13 @@ const Retro506 = (() => {
     }
     const end=await request(exchange,4,size);
     check(end.loader && end.reboot && end.valid && end.crc===crc && end.size===size &&
-          end.version===version && end.uid===before.uid,'设备未确认升级，请重新连接');
+          end.version===version && end.uid===before.uid,'Update unconfirmed. Reconnect the device');
     return {uid:before.uid,version,crc,size};
   }
   function verify(expected,actual) {
     check(actual.uid===expected.uid && !actual.loader && actual.valid &&
           actual.version===expected.version && actual.crc===expected.crc &&
-          actual.size===expected.size,'重启后的设备或固件不匹配');
+          actual.size===expected.size,'Device or firmware mismatch after restart');
   }
   return {info,parse,enter,run,install,verify,hex,version,limit};
 })();

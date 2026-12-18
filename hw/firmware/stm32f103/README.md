@@ -1,128 +1,195 @@
-# STM32F103C8T6 固件
+# Retro 506 firmware for STM32F103C8T6
 
-对应 Retro 506 v1.2B 主板。使用 12 MHz HSE、72 MHz 系统时钟、48 MHz USB 和 32.768 kHz LSE。固件为裸机 C，直接访问 STM32F1 寄存器。
+This bare-metal C firmware targets the Retro 506 v1.2B board. It uses the STM32F1 registers directly, with a 12 MHz HSE, a 72 MHz system clock, a 48 MHz USB clock and a 32.768 kHz LSE.
 
-## 首次使用
+A board with a valid LI3301A ROM can run the calculator or show the time. Without a ROM, it starts as a clock. Both configurations support the USB numeric keypad, serial commands, [WebHID settings](#webhid-settings) and [firmware recovery](#update-and-recovery).
 
-1. 联调普通电脑 USB 口时，先按主板说明处理 R13。装入电池即供电。J1 从方焊盘开始依次为 VTref、SWDIO、SWCLK、GND，使用 3.3 V 调试器。新版排针没有 NRST。
-2. 用 SWD 从 `0x08000000` 写入生成的完整 64 KiB 二进制文件并校验。刷写会覆盖片上已有固件和末尾 ROM 区，注意保留原始数据。单独的应用 ELF 缺少封装时加入的启动校验信息，请使用生成的 .bin。后续升级只需 USB。
-3. 无 ROM 时启动为时钟。连接 USB 虚拟串口或 J3 调试串口，发送 `TIME 09:30:00`，用 `TIME` 读回。首次上电或拆除电池后需要校时。时钟仅显示时分秒，支持整点时区换算。也可在 WebHID 页面一键同步。
-4. 用 `BRIGHT 25`、`BRIGHT 100` 比较亮度。选装蜂鸣器后发送 `BEEP`，应听到一声约 100 ms 的提示音。未装时可以在 R21 的 MCU 侧检查 4 kHz、50% 占空比波形。
+## Build
 
-## 构建
+Run the commands from this directory with Python 3.10 or later. The tested toolchain is Clang 22 with LLD, `llvm-objcopy` and `llvm-size` on `PATH`. The script selects the Arm GNU Toolchain if available. If that toolchain produces a loader larger than 3 KiB, the link fails. In that case use the tested Clang toolchain. The native tests also require a host GCC.
 
-在本目录使用 Python 3.10 或更新版本。建议将带 LLD、llvm-objcopy、llvm-size 的 Clang 22 放入 PATH。也支持检测 Arm GNU Toolchain，若该版本编出的 loader 超出 3 KiB 链接会失败，请使用已测试的 Clang 工具链。运行原生测试还需宿主机 GCC。
+To build and test the clock, USB interfaces and other peripherals without a ROM, run
 
 ```sh
 python build.py --test
+```
+
+This produces `build/clock.bin`. For a full calculator image, supply your own 4,096-byte ROM. Replace the path below with its local path if needed.
+
+```sh
 python build.py --test --rom build/li3301a.rom
 ```
 
-- 第一条命令生成 `build/clock.bin`，可测试时钟、USB、串口、键盘、显示、低电提示、蜂鸣器和待机。省去 `--test` 可直接构建。
-- 第二条命令使用本地 4096 字节原始 ROM，生成 `build/calculator.bin`。可将路径换成本地 ROM 的实际位置。构建时校验[仓库中记录的 SHA-256](../../../README.md)，启动时再查 CRC32。应用从 `0x08000C00` 开始，ROM 位于 `0x0800F000`。仓库不附带 ROM。烧录后发送 `STATUS` 确认 `ROM=1`。若返回 `S1=1 CLOCK`，发送 `CALC` 可立即切换，拨到 `S1=0` 可让下次开机直接进入计算器。
-- `build.py` 从现有 [LI3301A 核心](../../../simulator/li3301a_core.h) 提取嵌入式所需部分，在临时目录移除桌面文件加载和跟踪缓冲区。源文件保持不变。若核心结构或函数名调整，需要同步维护提取逻辑。
-- 两种构建均生成 `build/boot.bin` 和 `build/retro506.r506`。后者仅含应用，不依赖本地 ROM 文件，两种构建的升级包相同。版本可用 `--version 1.2.3` 指定。不要把整片镜像当升级包使用。
-- `--test` 覆盖模式消抖、采样延时与计数器回绕、40 键、96 个 LCD 映射位、停机恢复、13 位扫描、调光、午夜进位、USB 描述符、键盘映射、报文和应用镜像校验。还会测试整点时区、设置保存和取消。配合 `--rom` 使用真实 ROM 测试自动息屏、唤醒、短按 2F 后按 EXP 计算 π，以及长按 2F 不改变计算状态。
+This produces `build/calculator.bin`. The repository excludes the ROM. The build checks the [documented SHA-256 digest](../../../README.md), and the application verifies the ROM CRC32 at startup. Omit `--test` to build without running the tests.
 
-## 设置与电脑校时
-
-在本目录运行 `python serve_webhid.py`，用桌面 Chrome 或 Edge 打开 [本地控制页](http://127.0.0.1:8765/)。点击「连接设备」并选择 **Retro 506**。已打开旧版页面时先刷新。
-
-- 「设备设置」显示当前亮度、设备当地时间和时区。时钟和校时菜单采用 HH-MM-SS，两条横杠常亮。网页时间读数使用同样的格式。网页和本机亮度均为每档 5%，范围 5%～100%，共 20 档。松开滑块后写入。手动调时先选择时区并点「设置时区」，再输入当地时分秒并点「设置时间」。
-- 设备采用固定 UTC 偏移，从 **UTC−12 到 UTC+14，每档 1 小时**。只改时区会换算显示时间，跨午夜自动回绕。RTC 计数按 UTC 保存，菜单、串口和 HID 快照按当地时间显示。首次从旧版升级时默认偏移为 +00，保留原显示时间。
-- 「一键同步电脑时间」会同步电脑的当前时间和整点时区。电脑位于非整点时区时，保留设备当前时区，将同一时刻换算后写入并在网页提示。设备不自动跟踪夏令时，电脑改变 UTC 偏移后请再次同步。
-- 亮度和时区保存在 STM32 备份寄存器 DR2、DR3 中。电池持续供电时复位或正常 HID 升级后仍保留。完全断电后需重新校时，亮度和时区恢复 75% 与 UTC+00。
-
-### 本机 2F 菜单
-
-休眠时先用 ON/C 唤醒。在计算器、时钟或数字小键盘模式，**按住 2F 约 1.2 秒**，看到 `br` 后松开。菜单期间暂停计算和电脑按键输出。短按 2F 或 × 进入下一项，÷ 回上一项，+ 和 − 调整，按住可连调。按 = 保存并退出，按 CE、ON/C、切换 S1 或 60 秒无操作会取消。OFF 取消并休眠。
-
-| 显示 | 操作 |
+| Output | Use |
 |---|---|
-| `br` | 本机每档 5%，范围 5%～100%，实时预览。若原值不在整档，首次加减会移到对应方向相邻的整档。低电时实际亮度最高 25% |
-| `UtC` | 每次调整 1 小时，负偏移会显示减号 |
-| 时、分、秒 | 这三页分别闪烁对应的两位数字。每一项单独循环，修改后按 = 才写入 RTC |
-| `SYnC` | 保持 WebHID 页面连接，按 = 使用电脑时间和时区，保存本次亮度与小键盘选择并退出。约 6 秒内未收到回复会显示 `no PC`，可以重试或切换到其他项目 |
-| `PC ON` / `PC OFF` | USB 数字小键盘开关。从 `br` 按 ÷ 可直达。按 + 选 ON（七段管显示 On），按 − 选 OFF，按 = 确认。复位默认 OFF，关闭不影响 WebHID 控制、校时和升级 |
+| `build/clock.bin` or `build/calculator.bin` | Full 64 KiB image for initial programming over SWD |
+| `build/boot.bin` | Standalone HID loader |
+| `build/retro506.r506` | Application update for WebHID. Both builds generate the same package with the same source and toolchain. |
 
-计算器模式下短按 2F 并松开会调用 ROM 的第二功能，随后按 EXP 可得到 π。长按进入菜单不会向 ROM 发送 2F。时钟和小键盘模式下只识别 2F 长按。网页会在菜单打开时暂停远程设置，避免与本机同时修改。
+Use `--version 1.2.3` to specify the version. The build extracts the embedded parts of the [simulator core](../../../simulator/li3301a_core.h) into a temporary header. It removes desktop file loading and the trace buffer from that copy. Keep the extraction logic in [build.py](build.py) in sync with changes to the core's functions and data structures.
 
-## WebHID 升级与恢复
+## First installation
 
-在本目录运行 `python serve_webhid.py`，使用支持 [WebHID](https://developer.chrome.com/docs/capabilities/hid) 的桌面 Chrome 或 Edge 打开 [本地升级页](http://127.0.0.1:8765/)。也可以通过 `--port 8766` 改端口。本地服务仅提供网页资源和 `build/retro506.r506`，不会提供 ROM、整片镜像或 USB 代理。USB 由浏览器直接访问。
+1. Before connecting to a computer USB port, follow the board instructions for R13. Inserting the battery powers the board. Use a 3.3 V SWD probe. Starting at the square pad, the J1 pins are VTref, SWDIO, SWCLK and GND. The revised header omits NRST.
+2. **Back up any existing firmware and ROM.** Programming a full image overwrites all 64 KiB, including the last four ROM pages. Write the generated `.bin` at `0x08000000` over SWD and verify the contents. The packaging step adds boot metadata that the application ELF lacks. Subsequent standard updates use USB.
+3. Connect via USB CDC or the J3 debug port. Send `STATUS` and look for `ROM=1` on a calculator build. If the response includes `S1=1 CLOCK`, send `CALC` to switch immediately. Set S1 low to start in calculator mode on the next boot.
+4. Set the clock on first use or after complete power loss. Send `TIME 09:30:00` and read it back with `TIME`, or sync from the WebHID page.
+5. Compare `BRIGHT 25` and `BRIGHT 100`. If the optional buzzer is fitted, `BEEP` should produce a tone for about 100 ms. Without a buzzer, check for a 4 kHz signal with a 50% duty cycle on the MCU side of R21.
 
-1. 连接 USB 数据线，点击「连接设备」，在浏览器中选择 **Retro 506**。如果板子在升级模式，直接选择 **Retro 506 Loader**。
-2. 点击「使用本地构建」或选择可信的 `.r506`。核对版本、长度和 CRC32。进入升级模式后，板载 CDC 和小键盘消失、屏幕熄灭，这是正常现象。
-3. 首次切换时为 **Retro 506 Loader** 单独授权。确认后点「写入固件」。页面等待 loader 核验 Flash，随后重新连接应用，核对同一 MCU 的版本、大小和 CRC32。需要时手动选择 **Retro 506**。
-4. 写入中断后可以直接从头重写。复位时若应用缺少有效标记，或长度、向量、CRC32 不通过，MCU 会留在 loader。若应用校验通过但无法正常工作，按住 **CE**（K38，PA1 / PB15）复位或彻底断电后再供电，待识别到 loader 后松开。电池供电时仅插拔 USB 无法使应用复位。
+## WebHID settings
 
-升级采用单应用区，首次写入就会擦除当前应用首页。提交前没有可用的新应用，也没有自动回退副本。CRC32 检测意外损坏，固件未签名，请只刷可信来源的包。未设置硬件写保护选项字节。loader 的协议只接受应用内相对偏移，无法写自身。SWD 整片擦除或自行运行的任意代码仍可能改写它。
+Run `python serve_webhid.py` and open [the local control page](http://127.0.0.1:8765/) in desktop Chrome or Edge. Refresh any tab that still has the previous version. Click **Connect device** and select **Retro 506**.
 
-### Flash 分配
+- **Brightness** has 20 levels from 5% to 100% in 5% steps, both on the device and on the page. Release the slider to save.
+- **Device time** uses `HH-MM-SS` on the page and on the display. Both separators stay lit while you edit the time. For a manual change, choose the UTC offset and click **Set zone** before entering local time and clicking **Set time**.
+- **Time zone** accepts whole hours from UTC−12 to UTC+14. Changing the zone alone converts the displayed time and wraps across midnight. The RTC keeps UTC. The menu, serial port and HID snapshot report local time. When upgrading from firmware without zone support, the device starts at UTC+00 and preserves the displayed time.
+- **Sync with computer** sets the time and whole-hour offset. If the computer uses a fractional offset, the page keeps the device zone, converts the time to that zone and shows a notice. The device uses a fixed offset. Sync again after daylight saving changes.
 
-| 范围 | 大小 | 用途 |
+Backup registers DR2 and DR3 retain brightness and time zone through resets and normal HID updates while the battery supplies power. After complete power loss, brightness returns to 75%, the zone returns to UTC+00 and the clock needs to be set again.
+
+### On-device menu
+
+Wake the board with **ON/C** if necessary. In calculator, clock or keypad mode, **hold 2F for about 1.2 seconds** and release it when `br` appears. The menu pauses calculation and keyboard output. WebHID also pauses remote changes while the menu is open.
+
+Tap **2F** or **×** to move forward and **÷** to go back. Press **+** or **−** to adjust a value. Hold the key to repeat. Press **=** to save and exit. **CE**, **ON/C**, moving S1 or 60 seconds of inactivity cancels the changes. **OFF** cancels and puts the board to sleep.
+
+| Display | Action |
+|---|---|
+| `br` | Preview brightness in 5% steps. If the previous value falls between steps, the first press moves to the next step in that direction. Low battery limits actual brightness to 25%. |
+| `UtC` | Change the offset by one hour per step. Negative offsets show a minus sign. |
+| Hours, minutes, seconds | Each page blinks the selected pair of digits. Each field wraps independently. Press **=** to write the edited time to the RTC. |
+| `SYnC` | Keep the WebHID page connected and press **=**. A successful sync also saves brightness and keypad settings, then exits. If no reply arrives in about six seconds, `no PC` appears. Retry or move to another item. |
+| `PC ON` / `PC OFF` | Press **÷** from `br` to jump here. Press **+** for ON or **−** for OFF and **=** to confirm. The seven-segment display renders ON as `On`. The keypad defaults to OFF after reset. Clock sync, WebHID controls and updates remain available. |
+
+In calculator mode, tapping and releasing 2F invokes the ROM's second function. Press EXP next to display π. A long press opens the menu without sending 2F to the ROM. Clock and keypad modes recognize only a long press.
+
+## Update and recovery
+
+Start `python serve_webhid.py` in this directory. Use `--port 8766` to choose a different port. The local server serves the page assets and `build/retro506.r506` only. The browser communicates directly with the device over [WebHID](https://developer.chrome.com/docs/capabilities/hid). The server provides no USB proxy, full flash image or ROM.
+
+1. Connect a USB data cable. On the [control page](http://127.0.0.1:8765/), click **Connect device** and select **Retro 506**. If the board is already in update mode, select **Retro 506 Loader**.
+2. Open **Firmware**. Click **Use local build** or choose a trusted `.r506` file. Check the version, size and CRC32. Click **Enter update mode** if the application is running. The display goes dark and the CDC and keyboard interfaces disappear while the loader runs.
+3. The browser may ask for separate permission to use **Retro 506 Loader** on the first switch. Select it, confirm the package and click **Write firmware**. Keep the board powered. The loader verifies flash and restarts. The page reconnects and checks the MCU identity, version, size and CRC32. Select **Retro 506** again if prompted.
+4. If an update stops, reconnect to **Retro 506 Loader** and write the entire package again. The MCU stays in the loader if the application has no valid marker or fails the length, vector or CRC32 checks.
+5. If an application passes verification but stops responding, hold **CE** (K38, PA1 / PB15) while resetting the MCU or cycling all power. Release CE when the loader appears. With a battery installed, reconnecting USB alone leaves the MCU running.
+
+**The first write erases the first page of the current application.** There is one application slot and no rollback copy. The replacement becomes bootable only after a successful commit. CRC32 detects accidental corruption. Packages are unsigned, so install firmware only from trusted sources. The loader accepts offsets within the application area and cannot overwrite itself through its update protocol. Hardware write protection is disabled. A full SWD erase or code running on the MCU can still modify the loader.
+
+### Flash layout
+
+| Address range | Size | Purpose |
 |---|---:|---|
-| `0x08000000–0x08000BFF` | 3 KiB | 常驻 HID loader，仅通过 SWD 安装或替换 |
-| `0x08000C00–0x0800FFFF` | 61 KiB | 一个连续应用区，无备用槽和额外参数页 |
-| `0x0800F000–0x0800FFFF` | 4 KiB | 上述应用区的最后四页，当前计算器保留给 LI3301A，程序可用 57 KiB |
+| `0x08000000–0x08000BFF` | 3 KiB | Resident HID loader, installed or replaced via SWD |
+| `0x08000C00–0x0800FFFF` | 61 KiB | Contiguous application area, with no extra settings page or backup slot |
+| `0x0800F000–0x0800FFFF` | 4 KiB | Last four pages of the application area. The calculator reserves these for the LI3301A ROM, leaving 57 KiB for code and data. |
 
-自定义应用可利用完整 61 KiB。链接起始地址为 `0x08000C00`，初始 MSP 指向 20 KiB SRAM 内 8 字节对齐地址或栈顶，复位向量指向本应用内的 Thumb 代码。向量表第 7～10 个字（从 0 开始）留为 0 或全 1。运行 `python build.py --pack app.bin --version 2.0.0 --out build/custom` 生成专用升级包。超出 57 KiB 会写到 ROM 区，网页会额外要求确认。自定义应用不实现本机 HID 协议时，可使用 CE 强制恢复。
+A custom application can use all 61 KiB. Link it at `0x08000C00` with an 8-byte-aligned initial MSP within the 20 KiB SRAM or at its upper boundary. Point the reset vector to Thumb code inside the application. Leave vector table words 7 through 10 (zero-based) at zero or all ones. Package the binary with
 
-### 升级报文
+```sh
+python build.py --pack app.bin --version 2.0.0 --out build/custom
+```
 
-- 两个接口均使用厂商 HID 用法页 `0xFF00`、用法 1，IN/OUT 各 64 字节，无 Report ID。浏览器使用 `sendReport(0, bytes)` 并等待 `inputreport`，每次仅发送一个请求。所有多字节整数为小端。
-- 请求前八字节依次是 `A5`、操作码、有效数据长度、0 和 32 位相对偏移，后接至多 56 字节数据。1 查询、2 开始、3 数据、4 提交、5 取消、6 进入 loader、7 启动有效应用。6 携带 ASCII `R506HID2`。应用没有 Flash 写入命令，通过 SRAM 首字和软件复位进入独立 loader。
-- `.r506` 的前 28 字节作为开始报文的数据，包括八字节 `R506HID2`、基址、长度、版本、镜像 CRC32、头部前 24 字节的 CRC32。其后是应用。每块必须 4 字节对齐且不能跨 1 KiB 页，首块至少 44 字节。数据写入后逐块核对下一次偏移。应用向量的保留字依次存长度、版本、CRC32、`R506`。镜像 CRC32 跳过偏移 36～43 的 CRC 与标记。最后才写入有效标记。
-- 回复首字节 `5A`，随后是操作码、状态（0 为成功）、是否 loader、下一偏移、版本、CRC32、长度、标志、基址和容量。偏移 32 是八字节协议标识，40 是 12 字节 MCU 唯一标识。详细检查见 [protocol.js](webhid/protocol.js) 和 [image.h](image.h)。
+A package larger than 57 KiB of application data overlaps the ROM. The page requests confirmation before writing it. If a custom application omits the control protocol, verify its startup separately and use CE to return to the loader.
 
-## HID 控制与数字小键盘
+### Update protocol
 
-应用模式下 CDC 占接口 0、1，标准键盘为接口 2，自定义 HID 为接口 3。Windows 直接使用系统驱动。两个模式分别使用 [1209:0001](https://pid.codes/1209/0001/) 和 [1209:0002](https://pid.codes/1209/0002/) 测试标识，仅限内部测试，对外分发前必须替换。网页会检查产品名称和用途，升级前后核对 MCU 唯一标识。
+The application and loader expose a vendor HID collection on usage page `0xFF00`, usage 1. IN and OUT reports are 64 bytes each without a report ID. The browser calls `sendReport(0, bytes)` and waits for `inputreport` before issuing another request. All multibyte integers are little-endian.
 
-- 数字小键盘每次启动默认关闭。可在网页上开启、通过 USB 或串口发送 `HID ON`，也可在时钟模式且 USB 已连接时长按 K1 约 1.2 秒。松开所有键后开始输入。显示 `PC`。P 旁的点在 USB 主机确认收到带按键的变化报告时闪亮 120 毫秒，C 旁的点常亮表示主机已报告 Num Lock 开启。
-- 主机已报告 Num Lock 开启时发送小键盘数字和小数点。关闭或尚未收到指示灯状态时，数字和小数点改用主键盘键码，避免触发方向键和删除键。按住期间不会因指示灯变化重发数字。固件不会自行切换电脑的 Num Lock。
-- 按键输入到电脑上当前有焦点的应用。可在记事本或 WebHID 的「输入测试」框中试按 `123.45`。测试框只显示电脑实际输入的字符，退出 PC 模式或断开网页连接时清空。它也能接收普通电脑键盘的输入。
-- **P 闪烁，远程桌面中却没有字符**。WebHID 能读到设备，表示控制接口可用。插在被控主机上的标准 USB 键盘归该主机的物理控制台，默认不会向 RDP 会话输入。请将 USB 接到运行远程桌面客户端的电脑，重新开启 PC 模式，先在该电脑的本地记事本试按，再点入远程窗口。如果 USB 必须留在被控主机上，可登录其物理桌面测试。详见 [Microsoft 的控制台与远程终端说明](https://learn.microsoft.com/zh-cn/windows/win32/termserv/consoles-vs-terminals)。
-- 四则运算映射到小键盘，等号为小键盘回车，CE 为退格，K2 切换 Num Lock。按 ON/C 或发送 `HID OFF` 退出。切换 S1、选择时钟或计算器、USB 挂起、断开、复位都会关闭键盘。键盘开启期间暂停本机计算。
-- 自定义 HID 使用与串口相同的命令，ASCII 单条最多 39 字节，补零到 64 字节。读取 Feature Report 0 可获取 32 字节快照。字节 0 为格式版本 1，字节 1 的位 0～7 依次为时钟、ROM、RTC、低电、S1 高、小键盘、设置菜单、请求电脑校时，2～3 为电压毫伏，4 为亮度，5 为键盘 LED，6～8 为时分秒，9～18 为按键列，19～31 为显示缓冲。
-- 可选 [hid_ctl.py](hid_ctl.py) 需要 Python 的 `hidapi` 包。运行 `python hid_ctl.py INFO`、`python hid_ctl.py SNAPSHOT`、`python hid_ctl.py HID OFF` 或在 loader 模式下运行 `python hid_ctl.py --loader INFO`。网页本身不需要 Python HID 库。
+- **Request.** The eight-byte header contains `0xA5`, the opcode, payload length, a zero byte and a 32-bit relative offset. Up to 56 data bytes follow.
+- **Opcodes.** 1 queries the device, 2 starts an update, 3 writes data, 4 commits, 5 cancels, 6 enters the loader and 7 starts a valid application. Opcode 6 carries the ASCII string `R506HID2`. The application sets the first SRAM word and requests a software reset to enter the independent loader. Only the loader accepts flash writes.
+- **Package.** The first 28 bytes of the `.r506` file form the start payload. They contain the eight-byte `R506HID2` identifier, base address, size, version, image CRC32 and CRC32 of the first 24 header bytes. The application follows.
+- **Write and commit.** Use four-byte-aligned offsets and lengths. Each block must stay within a single 1 KiB page. The first block must contain at least 44 bytes. Check the acknowledged offset after each write. The four reserved vector words store size, version, CRC32 and the `R506` marker. The image CRC32 skips bytes 36 through 43, which contain the CRC and marker. The loader writes the marker last.
+- **Reply.** The first byte is `0x5A`, followed by the opcode, status (zero for success), loader flag, next offset, version, CRC32, size, flags, base and capacity. Offset 32 holds the eight-byte protocol identifier. Offset 40 holds the 12-byte MCU ID. See [protocol.js](webhid/protocol.js) and [image.h](image.h) for validation details.
 
-## 操作
+## USB keypad and HID control
 
-- S1 现为模式选择。S1.2 接 MCU 的 PB4，拨向 1 脚接地选择计算器，拨向 3 脚经 R25 接 3.3 V 选择时钟。开机和切换时生效，消抖约 25 ms。无有效 ROM 时两档均显示时钟，仍可用 `STATUS` 查看 S1。长按 ON/C 约一秒或发送 `CLOCK`、`CALC` 可临时切换，下一次拨动 S1 时按开关位置选择。有 ROM 时按 ON/C 可能清除输入，拨动 S1 无需按下 ON/C。
-- 无 ROM 时长按 ON/C 按 5% 一档循环调整亮度。出厂默认 75%，设置后由备份寄存器保持。低电时限制到 25%，时钟模式左侧负号闪烁。阈值暂定 3.40 V，回到 3.50 V 解除。读数采用 1.20 V 标称内部参考和 1:1 分压，首板需用万用表校准。
-- OFF 或拔掉 USB 且无操作约 120 秒后进入 Stop 模式，保存 SRAM、RTC 并关闭显示供电。按 ON/C、拨动 S1 或新插入 USB 可唤醒。已连接 USB 时手动 OFF 会断开数据连接，按 ON/C 恢复。ROM 自动息屏时保留 USB，按 ON/C 或发送 `CALC` 唤醒。S1 不切断电池。取出电池或保护板切断输出后不能保证保留时间。
-- PB3 控制 U4，只有测量时才把电芯接到两颗 47 kΩ 电阻上。启动、唤醒后开始采样，工作时每 5 秒采一次。等待 25 ms 让 C17 稳定，再启动 ADC 读取 PB1 和内部参考。Stop 前强制关断 U4 和 ADC。修订 C 可改为不贴 U4、贴 0 Ω 的 R26。两者不可同时安装。旁路无需更改固件，分压器待机时仍耗电约 39～45 µA（3.7～4.2 V）。
-- 屏幕使用 TIM1 生成低有效 PWM，每位扫描前沿留出消隐时间。SPI1 先移出段码，再发高位、低位 COM 选择码。13 位包括符号与状态位。蜂鸣器独立使用 TIM2 通道 1，默认静音。
+The application exposes CDC on interfaces 0 and 1, a standard keyboard on interface 2 and vendor HID on interface 3. Windows uses its built-in drivers. The application and loader use the test IDs [1209:0001](https://pid.codes/1209/0001/) and [1209:0002](https://pid.codes/1209/0002/), respectively. Replace these IDs before distribution. The page checks the product name and usage, then compares the MCU ID before and after each update.
 
-## USB CDC ACM 和调试串口
+### Using the keypad
 
-J3 从 1 脚起为 GND、TXD、RXD，使用 115200 8N1，USB CDC 使用同样的文本命令。用大写 ASCII 发送，每行以 CR 或 LF 结束。建议每条命令收到响应后再发下一条。
+The keypad starts off after every reset. Use the **Numeric keypad** switch on the page, the `PC` menu, or the `HID ON` command over USB or serial. In clock mode with USB connected, you can also hold K1 for about 1.2 seconds. Release all keys to begin typing. The display shows `PC` and local calculation pauses.
 
-| 命令 | 返回或效果 |
+- The dot beside **P** flashes for 120 ms when the USB host acknowledges a changed report containing a valid key. The dot beside **C** stays on when the host reports Num Lock enabled.
+- With Num Lock on, digits and the decimal point use keypad codes. With Num Lock off or unknown, they use the main keyboard digit and period codes to avoid navigation and Delete. An LED change during a held key does not repeat the digit. Only an explicit K2 press toggles Num Lock.
+- The four arithmetic operators use keypad codes. **=** sends keypad Enter and **CE** sends Backspace.
+- Press **ON/C** or send `HID OFF` to exit. Changing S1, selecting clock or calculator mode, USB suspend, unplugging USB and resetting the board also disable the keypad.
+
+To test input, click **Key test** or focus a text editor and press `123.45` on the board. The test field displays characters delivered by the operating system, including input from other keyboards. It clears when you leave keypad mode or disconnect the page.
+
+**If P flashes but a Remote Desktop window receives no digits**, connect USB to the computer running the Remote Desktop client. Re-enable PC mode, try a local text editor, then focus the remote window. A keyboard plugged into the remote host normally belongs to its physical console. WebHID can still communicate with the control interface from the remote session. If the board must remain on the host, test at its physical console. See [Microsoft's console and remote terminal guide](https://learn.microsoft.com/en-us/windows/win32/termserv/consoles-vs-terminals).
+
+### Control reports
+
+The vendor HID interface accepts the same commands as the serial port. Each output report carries one ASCII command of up to 39 bytes, padded with zeros to 64 bytes. Reading feature report 0 returns a 32-byte snapshot.
+
+| Byte offsets | Contents |
 |---|---|
-| `STATUS` | 电池毫伏数、低电标志、目标亮度、ROM、RTC、S1 电平及当前模式 |
-| `TIME` | 24 小时制 `HH:MM:SS` |
-| `TIME 14:05:09` | 设置当地时间，范围 00:00:00 至 23:59:59 |
-| `TZ`、`TZ +08`、`TZ -08` | 读取或设置 UTC 偏移。符号和两位小时不可省略，范围 −12～+14 |
-| `SYNC 14:05:09 +08` | 一条命令同时写入当地时间和整点时区。两个字段均通过校验才写入 |
-| `PCSYNC 14:05:09 +08` | 仅响应本机 SYnC 菜单的待处理请求，正常使用由网页自动发送 |
-| `BRIGHT 0` 至 `BRIGHT 100` | 亮度低于 5% 的旧设置或命令会按 5% 处理。OFF 和自动休眠仍可关闭显示 |
-| `BEEP` | 输出一次 4 kHz 提示音 |
-| `KEYS` | 从 COL1 到 COL10 返回 10 个十六进制数位，位 0～3 依次为 ROW1～4，1 表示按下 |
-| `CLOCK` | 显示时间 |
-| `CALC` | 有效 ROM 时切回计算器，自动息屏后唤醒 |
-| `HID` | 查询小键盘启用、USB 配置、Num Lock、键盘报告确认总数 `ACK` 及其中带有效按键的变化报告数 `DATA`（排除空报文、空闲重发和溢出） |
-| `HID ON` / `HID OFF` | 开启或关闭数字小键盘 |
+| 0 | Format version 1 |
+| 1 | Bits 0–7 indicate clock mode, ROM present, RTC ready, low battery, S1 high, keypad active, menu open and clock sync requested |
+| 2–3 | Battery millivolts |
+| 4 | Brightness percentage |
+| 5 | Keyboard LED state |
+| 6–8 | Local hours, minutes and seconds |
+| 9–18 | Key matrix columns |
+| 19–31 | Display buffer |
 
-设置成功返回 `OK`，命令、参数或状态不允许时返回 `ERR`。USART1 通过中断缓存完整命令，USB CDC 在解析前复核接收长度。检查 USB 时先确认电池、实际 3.3 V 电压、VBUS 检测、D+ 上拉与 HSE 起振。
+The optional [hid_ctl.py](hid_ctl.py) utility uses the Python `hidapi` package. The browser page works independently of this package. Typical commands include
 
-## 计算器固件验证
+```sh
+python hid_ctl.py INFO
+python hid_ctl.py SNAPSHOT
+python hid_ctl.py HID OFF
+python hid_ctl.py --loader INFO
+```
 
-使用 CRC32 为 `B88AF670` 的 ROM，在主机上用嵌入式核心跑通了模拟器中的 19 项 ROM 测试。实板已完成 64 KiB 回读比对、USART1 与 USB CDC 双模式收发测试。通过 SWD 模拟按键并读取显示缓冲区，确认 `1+2=3`、`7×8=56` 和 ON/C 清零。实体键盘的逐键响应、显示位序和功耗仍需单独测量。
+## Board operation
 
-已在实板上验证升级至 1,136 字节后中断并复位，loader 可重新枚举，再通过 HID 从头写入。已验证故意破坏应用数据会导致 CRC 校验失败，标记保持擦除状态。用网页相同的 JavaScript 协议配合本地 HID 测试传输完成实板升级，整片回读一致。Edge 的页面流程使用模拟设备测试，浏览器原生授权选择需人工操作。
+### Mode switch and sleep
 
-1.2.0 已在实板上用 HID 验证全部 27 个时区、跨午夜换算、无效参数、电脑校时和亮度回读。复位后检查了 RTC、时区和亮度保持。通过 SWD 模拟 2F 按键事件，核对了 2F 指示、π、长按进入 br、亮度预览与超时取消。Edge 用模拟 HID 验证了网页设置、设备发起同步和固件升级流程。
+S1.2 connects to PB4. Moving S1 toward pin 1 grounds the input and selects calculator mode. Moving it toward pin 3 pulls it to 3.3 V through R25 and selects clock mode. The firmware reads S1 at startup and debounces changes for about 25 ms. Without a valid ROM, both positions select the clock. `STATUS` still reports the switch level.
 
-1.2.3 已通过实板 HID 升级和 64 KiB 回读校验。用 SWD 检查了 PC On、PC OFF 显示缓冲，主机确认了进入和退出时的空键报告。主机单元测试覆盖两种 Num Lock 状态下的 40 个按键位置、按住期间的灯状态变化、松键和 ON/C 退出。实板枚举出的键盘描述符配合 Windows HID 解析器离线解码了固件逻辑生成的 76 帧测试数据。要验证实体按键到应用的完整路径，可在「输入测试」框中试按数字，并用 `python hid_ctl.py HID` 对比按键前后的 `DATA` 计数。
+With a valid ROM, hold ON/C for about one second or send `CLOCK` or `CALC` for a temporary change. Moving S1 overrides that selection. ON/C may clear the current entry, so use S1 to switch without pressing ON/C. Without a ROM, holding ON/C cycles brightness in 5% steps.
+
+OFF puts the board into Stop mode. With USB unplugged, the board also sleeps after about 120 seconds of inactivity. Stop mode retains SRAM and the RTC and turns off display power. Press ON/C, move S1 or connect USB to wake the board. Pressing OFF with USB attached disconnects the data interface until wake. The calculator ROM's own display timeout leaves USB active. Press ON/C or send `CALC` to wake the calculator. S1 leaves the battery connected. Removing the battery or tripping its protection circuit can reset the clock.
+
+### Battery, display and buzzer
+
+The low-battery warning starts at 3.40 V and clears at 3.50 V. A minus sign blinks on the left in clock mode. The firmware limits brightness to 25% while the warning is active. The thresholds are provisional. Readings assume a nominal 1.20 V internal reference and a 1:1 divider. Calibrate the first board with a multimeter.
+
+PB3 enables U4 to connect the cell to two 47 kΩ resistors during measurements. Sampling starts at boot and wake, then repeats every five seconds. After a 25 ms delay for C17 to settle, the ADC reads PB1 and the internal reference. Both U4 and the ADC turn off before Stop mode.
+
+On revision C, a 0 Ω R26 can replace U4. **Fit only one of U4 and R26.** The bypass works with the same firmware but draws about 39–45 µA through the divider in standby at 3.7–4.2 V.
+
+TIM1 generates active-low PWM with a blanking interval before each scan position. SPI1 shifts out the segment pattern, then the high and low COM selection bytes. The 13 positions include signs and status indicators. TIM2 channel 1 drives the optional buzzer, which starts silent.
+
+## USB CDC and debug serial commands
+
+J3 pins from pin 1 are GND, TXD and RXD. Use 115200 baud, 8N1. USB CDC accepts the same text commands. Send uppercase ASCII terminated by CR or LF. Wait for each response before sending the next command.
+
+| Command | Response or effect |
+|---|---|
+| `STATUS` | Battery millivolts, low-battery flag, target brightness, ROM and RTC status, S1 level and current mode |
+| `TIME` | Local time in 24-hour `HH:MM:SS` format |
+| `TIME 14:05:09` | Set local time from 00:00:00 to 23:59:59 |
+| `TZ`, `TZ +08`, `TZ -08` | Read or set the UTC offset from −12 to +14. Include the sign and two hour digits. |
+| `SYNC 14:05:09 +08` | Set local time and whole-hour offset together after validating both fields |
+| `PCSYNC 14:05:09 +08` | Reply to a pending `SYnC` menu request. The WebHID page normally sends this automatically. |
+| `BRIGHT 0` through `BRIGHT 100` | Set target brightness. Values below 5% are clamped to 5%, including older saved values. OFF and sleep can still blank the display. |
+| `BEEP` | Play one 4 kHz tone |
+| `KEYS` | Ten hex digits for COL1 through COL10. Bits 0–3 represent ROW1 through ROW4. A set bit indicates a pressed key. |
+| `CLOCK` | Show the clock |
+| `CALC` | Select calculator mode with a valid ROM or wake the calculator after its display timeout |
+| `HID` | Report keypad state, USB configuration, Num Lock, total keyboard acknowledgments (`ACK`) and acknowledged changes containing valid keys (`DATA`). DATA excludes empty reports, idle repeats and rollover errors. |
+| `HID ON` / `HID OFF` | Enable or disable the numeric keypad |
+
+Successful changes return `OK`. An unknown command, invalid argument or incompatible device state returns `ERR`. USART1 interrupts buffer complete commands. The USB CDC receiver checks the packet length again before parsing. For USB problems, check the battery, the 3.3 V rail, VBUS detection, the D+ pull-up and the HSE oscillator.
+
+## Verification
+
+- **Host tests.** `build.py --test` exercises mode debounce, sample timing, counter wraparound, all 40 keys, 96 LCD mapping bits, Stop and wake, 13-position scanning, PWM, midnight rollover, time zones, saving and canceling settings, USB descriptors, key mapping, report parsing and application image validation. Adding `--rom` tests automatic display timeout, wake, 2F followed by EXP for π and a long 2F press that preserves calculator state.
+- **Calculator and board.** The embedded core passed the simulator's 19 ROM checks with ROM CRC32 `B88AF670`. Board tests covered 64 KiB flash readback, USART1 and USB CDC in both modes. Simulated key events over SWD and display-buffer checks verified `1+2=3`, `7×8=56` and ON/C clear. Physical key response, display wiring order and current consumption need separate measurements.
+- **Recovery.** An update interrupted after 1,136 bytes returned to the loader after reset and could restart over HID. Corrupting application data caused CRC verification to fail and left the valid marker erased. The same JavaScript protocol used by the page completed a hardware update through a local HID test transport. Full flash readback matched the image. Edge tests used a simulated device. The browser's native device picker requires manual selection.
+- **v1.2.0.** Hardware tests covered all 27 offsets, midnight rollover, invalid arguments, computer sync, brightness readback and retention of the RTC, offset and brightness across reset. SWD tests covered 2F, π, menu entry, brightness preview and timeout cancellation. Edge tests covered settings, device-initiated sync and firmware updates.
+- **v1.2.3.** A hardware HID update passed the 64 KiB readback check. SWD verified the `PC On` and `PC OFF` display buffers. The host acknowledged all-keys-up reports on entry and exit. Tests covered all 40 matrix positions with Num Lock on and off, LED changes while a key was held, release and ON/C exit. The Windows HID parser decoded 76 test reports offline using the board's keyboard descriptor. To check the physical input path, type into **Key test** and compare the `DATA` counter from `python hid_ctl.py HID` before and after typing.

@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f5ef">
   <link rel="icon" href="data:,">
-  <title>Retro 506 · 设备控制</title>
+  <title>Retro 506 · Device control</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="protocol.js"></script>
   <script defer src="app.js"></script>
@@ -15,117 +15,117 @@
     <strong class="brand"><svg width="36" height="26" viewBox="0 0 36 26" aria-hidden="true">
       <path d="M1 25 12 1h7L8 25zm10 0L22 1h7L18 25zm10 0L32 1h4v7l-8 17z" fill="currentColor"/>
     </svg>Retro <em>506</em></strong>
-    <a href="#keys">本机操作 <span aria-hidden="true">↘</span></a>
+    <a href="#keys">Key guide <span aria-hidden="true">↘</span></a>
   </header>
   <main>
     <div class="intro">
-      <nav aria-label="功能">
-        <button id="showSettings" aria-pressed="true" aria-controls="preferences">设备设置</button>
-        <button id="showUpdate" aria-pressed="false" aria-controls="updater">固件升级</button>
+      <nav aria-label="Device controls">
+        <button id="showSettings" aria-pressed="true" aria-controls="preferences">Settings</button>
+        <button id="showUpdate" aria-pressed="false" aria-controls="updater">Firmware</button>
       </nav>
-      <span>WebHID <i></i> 本地连接</span>
+      <span>WebHID <i></i> Local</span>
     </div>
     <div class="layout">
       <section class="device">
-        <div class="heading"><h2>设备</h2><span id="status">未连接</span></div>
+        <div class="heading"><h2>Device</h2><span id="status">Disconnected</span></div>
         <div class="instrument">
           <div class="labels"><b>RETRO 506</b><small id="mode">USB</small></div>
-          <svg id="display" viewBox="0 0 345 45" role="img" aria-label="计算器显示"></svg>
+          <svg id="display" viewBox="0 0 345 45" role="img" aria-label="Calculator display"></svg>
         </div>
         <dl>
-          <div><dt>当前固件</dt><dd id="version">—</dd></div>
-          <div><dt>电池电压</dt><dd id="voltage">—</dd></div>
+          <div><dt>Firmware</dt><dd id="version">—</dd></div>
+          <div><dt>Battery</dt><dd id="voltage">—</dd></div>
           <div><dt>LI3301A ROM</dt><dd id="rom">—</dd></div>
-          <div><dt>数字小键盘</dt><dd><button id="keypad" role="switch" aria-label="USB 数字小键盘" aria-checked="false" disabled>—</button></dd></div>
+          <div><dt>Numeric keypad</dt><dd><button id="keypad" role="switch" aria-label="USB numeric keypad" aria-checked="false" disabled>—</button></dd></div>
         </dl>
-        <label class="keypad-test" hidden>输入测试
+        <label class="keypad-test" hidden>Key test
           <input id="keypadTest" type="text" inputmode="decimal" maxlength="64"
-                 placeholder="点这里，再按板上的 123" autocomplete="off" spellcheck="false">
+                 placeholder="Click and try 123" autocomplete="off" spellcheck="false">
         </label>
         <div class="controls">
-          <button id="calc" disabled>计算器</button>
-          <button id="clock" disabled>时钟</button>
-          <button id="refresh" disabled>刷新状态</button>
+          <button id="calc" disabled>Calculator</button>
+          <button id="clock" disabled>Clock</button>
+          <button id="refresh" disabled>Refresh</button>
         </div>
-        <p id="menuWarning" hidden>本机设置中 · 按 = 保存，按 ON/C 退出。</p>
-        <button class="wide dark" id="connect">连接设备</button>
+        <p id="menuWarning" hidden>Device menu open. Press = to save or ON/C to cancel.</p>
+        <button class="wide dark" id="connect">Connect device</button>
       </section>
-      <section id="preferences" aria-label="设备设置">
+      <section id="preferences" aria-label="Settings">
         <div class="settings-block">
-          <div class="heading"><h2><label for="brightness">显示亮度</label></h2>
+          <div class="heading"><h2><label for="brightness">Brightness</label></h2>
             <output for="brightness" id="level">—</output></div>
           <div class="range">
             <span>5%</span>
             <input type="range" id="brightness" min="5" max="100" step="5" value="75" disabled>
             <span>100%</span>
           </div>
-          <small id="lightHint">每档 5%，松开滑块后保存。</small>
+          <small id="lightHint">Adjust in 5% steps. Release the slider to save.</small>
         </div>
         <div class="settings-block clock-settings">
-          <div class="heading"><h2>设备时间</h2><span class="mono" id="currentZone">UTC —</span></div>
-          <div id="currentTime" aria-label="设备当前时间">HH-MM-SS</div>
-          <div class="pc-line">电脑时间 <span id="pcTime" class="mono"></span></div>
+          <div class="heading"><h2>Device time</h2><span class="mono" id="currentZone">UTC —</span></div>
+          <div id="currentTime" aria-label="Current device time">HH-MM-SS</div>
+          <div class="pc-line">Computer <span id="pcTime" class="mono"></span></div>
           <button id="sync" class="wide accent" disabled>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 10a8 8 0 0 1 16-1M20 14a8 8 0 0 1-16 1"/></svg>
-            一键同步电脑时间
+            Sync with computer
           </button>
           <div class="manual">
-            <label for="zone">时区</label>
-            <select id="zone" disabled aria-label="选择整点时区"></select>
-            <button id="saveZone" disabled>设置时区</button>
-            <label for="manualTime">时间</label>
-            <input id="manualTime" type="time" step="1" disabled aria-label="手动输入时分秒">
-            <button id="saveTime" disabled>设置时间</button>
+            <label for="zone">Time zone</label>
+            <select id="zone" disabled aria-label="Select a UTC offset in whole hours"></select>
+            <button id="saveZone" disabled>Set zone</button>
+            <label for="manualTime">Time</label>
+            <input id="manualTime" type="time" step="1" disabled aria-label="Enter hours, minutes and seconds">
+            <button id="saveTime" disabled>Set time</button>
           </div>
-          <small>一键同步会同时设置时间和时区。单独调整时区会换算显示时间。</small>
+          <small>Sync sets the time and time zone. Changing just the zone converts the displayed time.</small>
         </div>
-        <p id="feedback" role="status">连接 Retro 506 后可读取和修改设置。</p>
+        <p id="feedback" role="status">Connect Retro 506 to view and change settings.</p>
       </section>
       <section class="update" id="updater" hidden>
-        <div class="heading"><h2>升级包</h2><span class="mono">.r506</span></div>
+        <div class="heading"><h2>Firmware package</h2><span class="mono">.r506</span></div>
         <input type="file" id="file" accept=".r506" hidden>
         <button id="drop" class="wide">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 25V4m-8 8 8-8 8 8M5 22v9h26v-9"/></svg>
-          <b id="filename">选择或拖入升级包</b>
-          <span id="meta">仅在本机读取和校验</span>
+          <b id="filename">Choose or drop a .r506 file</b>
+          <span id="meta">Checked locally on this computer</span>
         </button>
-        <div class="choices"><button id="local">使用本地构建</button><a href="retro506.r506" download>下载升级包 ↓</a></div>
+        <div class="choices"><button id="local">Use local build</button><a href="retro506.r506" download>Download package ↓</a></div>
         <div class="step">
-          <div class="line"><b id="step">准备升级</b><output id="percent">0%</output></div>
-          <progress id="progress" max="100" value="0" aria-label="写入进度"></progress>
-          <p id="message" role="status">连接 USB 后选择 Retro 506。处于恢复模式时，选择 Retro 506 Loader。</p>
+          <div class="line"><b id="step">Prepare update</b><output id="percent">0%</output></div>
+          <progress id="progress" max="100" value="0" aria-label="Firmware write progress"></progress>
+          <p id="message" role="status">Connect the USB cable and select Retro 506. For recovery, select Retro 506 Loader.</p>
         </div>
-        <label id="overlap" hidden><input type="checkbox" id="confirm"> 此自定义应用会覆盖 ROM 区，我已备份。</label>
+        <label id="overlap" hidden><input type="checkbox" id="confirm"> This application will overwrite the ROM area. I have backed up my ROM.</label>
         <div class="actions">
-          <button id="upgrade" class="accent" disabled>进入升级模式</button>
-          <button id="run" hidden>返回应用</button>
-          <button id="cancel" hidden>停止写入</button>
+          <button id="upgrade" class="accent" disabled>Enter update mode</button>
+          <button id="run" hidden>Run app</button>
+          <button id="cancel" hidden>Stop writing</button>
         </div>
       </section>
     </div>
-    <p id="upgradeNote" class="note" hidden>仅使用可信固件。升级会覆盖当前应用，写入期间请保持供电。标准升级包保留板上 ROM。</p>
+    <p id="upgradeNote" class="note" hidden>Use trusted firmware only. Keep power connected while the loader replaces the application. Standard packages preserve the ROM on the board.</p>
     <details id="keys">
-      <summary>本机操作 · 长按 2F 约 1.2 秒进入设置</summary>
+      <summary>Key guide · Hold 2F for 1.2 seconds to open settings</summary>
       <ol>
-        <li>短按 2F 或 × 切换下一项，÷ 切换上一项。按 + 或 − 调整，按住可连续调整。</li>
-        <li>依次为 br 亮度、UtC 时区、时、分、秒、SYnC 同步电脑、PC 小键盘。闪烁的数字表示正在调整的部分。时区每档一小时，负值显示减号。</li>
-        <li>按 = 保存并退出。按 ON/C、CE 或等待 60 秒放弃更改。本机亮度每档 5%，最低 5%。</li>
-        <li>在 SYnC 页按 =，需保持本页面与设备连接。同步会采用电脑当前时间和整点时区。若显示 no PC，请连接后重试。设备采用固定偏移，夏令时变化后请再次同步。</li>
-        <li>在 br 页按 ÷ 直达 PC。按 + 选 PC ON，按 − 选 PC OFF，按 = 确认。开启后显示 PC，按 ON/C 退出。重启默认 OFF，关闭后仍可校时和升级。</li>
-        <li>开启后点击「输入测试」或打开记事本，按板上的 123。P 旁的小数点短闪表示 USB 已确认按键报告，C 旁的小数点常亮表示电脑已报告 Num Lock 开启。</li>
-        <li>如果 P 闪烁但远程桌面没有输入，请把 USB 线接到运行远程桌面客户端的电脑上。重新开启 PC 模式，先在本地记事本试按，再点入远程窗口。</li>
+        <li>Tap 2F or × to move forward, or ÷ to go back. Press + or − to adjust a value. Hold either key to repeat.</li>
+        <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>Press = to save and exit. Press ON/C or CE to cancel, or wait 60 seconds. Brightness starts at 5% and changes in 5% steps.</li>
+        <li>Keep this page connected and press = on SYnC. The device uses the computer time and whole-hour UTC offset. For fractional offsets it keeps its own zone. If you see no PC, reconnect and retry. Sync again after a daylight saving change.</li>
+        <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. The display reads PC when active. Press ON/C to exit. The keypad starts off after each restart. Clock sync and updates work with it off.</li>
+        <li>Click Key test or open a text editor and press 123 on the device. The dot beside P flashes when the USB host acknowledges a key report. A steady dot beside C means the host reports Num Lock on.</li>
+        <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
       </ol>
     </details>
     <details id="help">
-      <summary>升级中断或设备没有响应时如何恢复？</summary>
+      <summary>How do I recover after an interrupted update or an unresponsive app?</summary>
       <ol>
-        <li>使用桌面 Chrome 或 Edge 打开本地页面。升级模式下只有 HID，显示屏和板载串口暂时关闭。</li>
-        <li>如果写入中断，重新连接 <b>Retro 506 Loader</b>，选好完整升级包，再点「写入固件」。未完成的应用不会启动。</li>
-        <li>若应用无法响应，按住 <b>CE</b> 并复位 MCU 或彻底断电后再上电，识别到 Loader 后松开。装有电池时，仅拔插 USB 无法复位。</li>
-        <li>首次切换模式时浏览器可能再次要求选择设备。升级完成后连接 <b>Retro 506</b> 核对版本。自定义应用若未实现本机协议，请自行核对其启动状态。</li>
+        <li>Open this page in desktop Chrome or Edge. In update mode only HID is active. The display and serial port turn off temporarily.</li>
+        <li>If a write stops, reconnect to <b>Retro 506 Loader</b>, select the complete package and click Write firmware. The loader skips incomplete applications.</li>
+        <li>If the app stops responding, hold <b>CE</b> and reset the MCU or cycle all power. Release CE when the loader appears. With a battery installed, reconnecting USB alone will leave the MCU running.</li>
+        <li>Your browser may ask you to select a device again when switching modes. Reconnect to <b>Retro 506</b> after the update to verify the version. For a custom app without this HID protocol, verify startup separately.</li>
       </ol>
     </details>
   </main>
-  <footer><span>STM32F103C8</span><span>3 KiB Loader &nbsp; / &nbsp; 61 KiB 应用区</span></footer>
+  <footer><span>STM32F103C8</span><span>3 KiB Loader &nbsp; / &nbsp; 61 KiB application</span></footer>
 </body>
 </html>
