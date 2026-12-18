@@ -1,6 +1,6 @@
 # Retro 506 firmware for STM32F103C8T6
 
-This bare-metal C firmware targets the Retro 506 v1.2B board. It uses the STM32F1 registers directly, with a 12 MHz HSE, a 72 MHz system clock, a 48 MHz USB clock and a 32.768 kHz LSE.
+This bare-metal C firmware targets the [Retro 506 v1.3C mainboard](../../sch/retro_506_mcu/README.md) and also supports the earlier v1.2B board. It uses the STM32F1 registers directly, with a 12 MHz HSE, a 72 MHz system clock, a 48 MHz USB clock and a 32.768 kHz LSE.
 
 A board with a valid LI3301A ROM can run the calculator or show the time. Without a ROM, it starts as a clock. Both configurations support the USB numeric keypad, serial commands, [WebHID settings](#webhid-settings) and [firmware recovery](#update-and-recovery).
 
@@ -160,7 +160,7 @@ The low-battery warning starts at 3.40 V and clears at 3.50 V. A minus sign blin
 
 PB3 enables U4 to connect the cell to two 47 kΩ resistors during measurements. Sampling starts at boot and wake, then repeats every five seconds. After a 25 ms delay for C17 to settle, the ADC reads PB1 and the internal reference. Both U4 and the ADC turn off before Stop mode.
 
-On revision C, a 0 Ω R26 can replace U4. **Fit only one of U4 and R26.** The bypass works with the same firmware but draws about 39–45 µA through the divider in standby at 3.7–4.2 V.
+On v1.3C, a 0 Ω R26 can replace U4. **Fit only one of U4 and R26.** The bypass works with the same firmware but draws about 39–45 µA through the divider in standby at 3.7–4.2 V.
 
 TIM1 generates active-low PWM with a blanking interval before each scan position. SPI1 shifts out the segment pattern, then the high and low COM selection bytes. The 13 positions include signs and status indicators. TIM2 channel 1 drives the optional buzzer, which starts silent.
 

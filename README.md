@@ -59,7 +59,7 @@ A successful run reports `PASSED (5/5 SUITES)` and exits with status zero.
 
 ## Part 3: STM32 Firmware and WebHID
 
-The [bare-metal STM32F103C8T6 firmware](hw/firmware/stm32f103/README.md) targets Retro 506 v1.2B board. With a valid LI3301A ROM, switch S1 selects the calculator or the clock. Without a ROM, the board starts as a clock. Both builds support USB serial commands and a USB numeric keypad that defaults to off.
+The [Retro 506 v1.3C mainboard](hw/sch/retro_506_mcu/README.md) runs [bare-metal STM32F103C8T6 firmware](hw/firmware/stm32f103/README.md). With a valid LI3301A ROM, switch S1 selects the calculator or the clock. Without a ROM, the board starts as a clock. Both builds support USB serial commands and a USB numeric keypad that defaults to off.
 
 Follow the [toolchain setup](hw/firmware/stm32f103/README.md#build), then run the following commands from the repository root to build and test the clock without a ROM.
 

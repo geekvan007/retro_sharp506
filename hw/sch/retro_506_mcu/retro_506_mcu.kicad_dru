@@ -1,0 +1,135 @@
+(version 1)
+# 2layer_standard, 24 PADS files. Use corresponding net_classes_2layer_standard.json.
+# Generic starting values. Assign net classes explicitly. Recheck fabrication and stackup.
+
+(rule "Reference defaults"
+  (constraint clearance (min 0.1500mm))
+  (constraint track_width (min 0.1000mm) (opt 0.2500mm))
+  (constraint edge_clearance (min 0.2500mm))
+  (constraint hole_clearance (min 0.1500mm))
+)
+(rule "Reference silkscreen and openings"
+  (condition "((A.Layer == 'F.Silkscreen' || A.Layer == 'B.Silkscreen') && (B.Layer == 'F.Silkscreen' || B.Layer == 'B.Silkscreen' || B.Layer == 'F.Mask' || B.Layer == 'B.Mask' || B.Type == 'Pad'))")
+  (constraint silk_clearance (min 0.1000mm))
+)
+
+(rule "Reference through via"
+  (condition "A.Type == 'Via' && A.Via_Type == 'Through'")
+  (constraint via_diameter (min 0.4000mm))
+  (constraint hole_size (min 0.2000mm))
+  (constraint annular_width (min 0.0762mm))
+)
+
+(rule "Audio_HP_Out_Balanced"
+  (condition "A.NetClass == 'Audio_HP_Out_Balanced'")
+  (constraint track_width (min 0.1000mm) (opt 0.4000mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Audio_HP_Out_SE"
+  (condition "A.NetClass == 'Audio_HP_Out_SE'")
+  (constraint track_width (min 0.1000mm) (opt 0.4000mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Audio_Line_Out"
+  (condition "A.NetClass == 'Audio_Line_Out'")
+  (constraint track_width (min 0.1000mm) (opt 0.3500mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Audio_DAC_Analog"
+  (condition "A.NetClass == 'Audio_DAC_Analog'")
+  (constraint track_width (min 0.1000mm) (opt 0.2800mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Power_Audio_Bipolar"
+  (condition "A.NetClass == 'Power_Audio_Bipolar'")
+  (constraint track_width (min 0.2500mm) (opt 0.6000mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Power_DAC_Domain"
+  (condition "A.NetClass == 'Power_DAC_Domain'")
+  (constraint track_width (min 0.2000mm) (opt 0.4000mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Power_Main_HighCurrent"
+  (condition "A.NetClass == 'Power_Main_HighCurrent'")
+  (constraint track_width (min 0.2500mm) (opt 0.5000mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Power_Digital_Rails"
+  (condition "A.NetClass == 'Power_Digital_Rails'")
+  (constraint track_width (min 0.1500mm) (opt 0.2500mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Ground_AGND1_Return"
+  (condition "A.NetClass == 'Ground_AGND1_Return'")
+  (constraint track_width (min 0.1500mm) (opt 0.2500mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "Audio_I2S_Clock"
+  (condition "A.NetClass == 'Audio_I2S_Clock'")
+  (constraint track_width (min 0.1000mm) (opt 0.1000mm))
+  (constraint clearance (min 0.1500mm))
+)
+
+(rule "USB_Diff_90Ohm"
+  (condition "A.NetClass == 'USB_Diff_90Ohm'")
+  (constraint track_width (min 0.1000mm) (opt 0.2500mm))
+  (constraint clearance (min 0.1500mm))
+  (constraint diff_pair_gap (opt 0.2000mm))
+)
+
+(rule "SPDIF_Coax_75Ohm"
+  (condition "A.NetClass == 'SPDIF_Coax_75Ohm'")
+  (constraint track_width (min 0.1000mm) (opt 0.2000mm))
+  (constraint clearance (min 0.2000mm))
+)
+
+(rule "RF_50Ohm"
+  (condition "A.NetClass == 'RF_50Ohm'")
+  (constraint track_width (min 0.1000mm) (opt 0.2500mm))
+  (constraint clearance (min 0.2500mm))
+)
+
+(rule "Analog separation"
+  (condition "(A.NetClass == 'Audio_HP_Out_Balanced' || A.NetClass == 'Audio_HP_Out_SE' || A.NetClass == 'Audio_Line_Out' || A.NetClass == 'Audio_DAC_Analog') && (B.NetClass == 'Audio_I2S_Clock' || B.NetClass == 'USB_Diff_90Ohm' || B.NetClass == 'Default' || B.NetClass == 'SPDIF_Coax_75Ohm')")
+  (constraint clearance (min 0.2000mm))
+)
+
+# Sharp 506 1.3C. Board-specific additions, applied after the two-layer profile.
+(rule "All routed bends must exceed 120 degrees"
+  (constraint track_angle (min 121)))
+(rule "Keyboard hole keepout"
+  (condition "A.Type == 'Pad' && A.Hole_Size_X > 1.7mm && A.Hole_Size_X < 4.2mm && A.Hole_Size_X == A.Hole_Size_Y && B.Type == 'Track'")
+  (constraint hole_clearance (min 0.60mm)))
+(rule "Keep COL1 and ROW4 apart"
+  (condition "(A.NetName == 'COL1' && B.NetName == 'ROW4') || (A.NetName == 'ROW4' && B.NetName == 'COL1')")
+  (constraint clearance (min 1.00mm)))
+(rule "Battery feed"
+  (condition "A.NetName == 'VBAT'")
+  (constraint track_width (min 0.4mm) (opt 1.524mm)))
+(rule "VBUS feed"
+  (condition "A.NetName == 'VBUS'")
+  (constraint track_width (min 0.3mm) (opt 1.0mm)))
+(rule "Switched display feed"
+  (condition "A.NetName == 'LED_3V3'")
+  (constraint track_width (min 0.4mm) (opt 0.9144mm)))
+# Preserve copper clearance to original mounting rings (locked GND vias).
+(rule "Mechanical mounting ring"
+  (condition "A.Type == 'Via' && A.Locked && A.NetName == 'GND' && B.Type == 'Track'")
+  (constraint clearance (min 0.75mm)))
+# Keyboard matrix generous clearances (hand-soldered MX switches & matrix bus)
+(rule "Keyboard switch pad clearance"
+  (condition "A.Reference == 'K*' && A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && B.Type == 'Track'")
+  (constraint clearance (min 0.50mm)))
+(rule "Keyboard matrix track clearance"
+  (condition "(A.NetName == 'ROW*' || A.NetName == 'COL*') && (B.NetName == 'ROW*' || B.NetName == 'COL*') && A.Type == 'Track' && B.Type == 'Track' && A.Width >= 0.25mm && B.Width >= 0.25mm")
+  (constraint clearance (min 0.50mm)))
