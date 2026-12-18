@@ -1,5 +1,8 @@
 # retro_sharp506
-Retro an old-school calculator, using LED and mechanical keyboard — plus full silicon-level digital preservation of the 1985 **LI3301A** calculator IC.
+
+Retro 506 pairs a large LED display with a mechanical keypad. The original build uses the **LI3301A**, a scientific calculator IC from 1985. The STM32 version shares its LI3301A CPU core with the desktop simulator. This repository also documents the original silicon, down to the transistor level.
+
+[STM32 firmware](#part-3-stm32-firmware-and-webhid) · [WebHID controls and recovery](#webhid-controls-and-recovery) · [ATE tests](#li3301a-factory-tests-ate)
 
 ## Part 1: Hardware Build (LED Display & Mechanical Keypad)
 For several years, I was seeking a scientific calculator with a big screen and mechanical keyboard, so I built a retro one powered by a real vintage calculator ASIC.
@@ -30,5 +33,54 @@ To preserve the 1985 **LI3301A** chip permanently, the silicon die was decapped,
 - **Instruction & Architecture Manual ([`docs/LI3301A_Instruction_Manual.pdf`](docs/LI3301A_Instruction_Manual.pdf))**: Complete user manual, silicon hardware architecture block diagram, and ISA reference (brand-free and ROM-free).
 - **Preserved 4 KB Masked ROM Archive**: Archived separately on the Internet Archive at https://archive.org/details/li3301a_rom (`4096 bytes`, CRC32 `B88AF670`, SHA-256 `afa5ba0931ead4895b81ab1a44c3ffa4109e415b9602f82eb6c633b10a0e368d`).
 
-### Legal & Preservation Notice
+### LI3301A factory tests (ATE)
+
+The [C simulator](simulator/li3301a_core.h) and [Verilog CPU](rtl/li3301a_cpu.v) both model the factory interface for automated test equipment (ATE). The `COL1_NOE` and `COL1` signals select how the chip uses the eight lines COL3–COL10.
+
+| COL1_NOE | COL1 | Mode |
+|---|---|---|
+| 0 | Either | Normal operation. The CPU fetches instructions from the internal ROM. |
+| 1 | 0 | ROM readout. The chip drives each fetched ROM byte onto COL3–COL10. |
+| 1 | 1 | External instruction mode. The CPU executes the byte supplied on COL3–COL10. |
+
+The [ATE test program](simulator/li3301a_ate_test.c) runs five suites against the C core. They check ROM readout, arithmetic and carry operations, both SRAM banks, all four LCD commons, and keyboard scanning with STOP and wake. The [RTL testbench](rtl/li3301a_tb.v) connects the same signals and keeps them in normal mode for its calculator regression tests.
+
+To run the five suites without a physical board, place your own 4,096-byte ROM at `simulator/li3301a.rom` and run these commands from the repository root with GCC.
+
+```sh
+cd simulator
+gcc -std=c11 -O2 li3301a_ate_test.c -o ate_test.exe
+./ate_test.exe li3301a.rom
+```
+
+A successful run reports `PASSED (5/5 SUITES)` and exits with status zero.
+
+---
+
+## Part 3: STM32 Firmware and WebHID
+
+The [bare-metal STM32F103C8T6 firmware](hw/firmware/stm32f103/README.md) targets Retro 506 v1.2B board. With a valid LI3301A ROM, switch S1 selects the calculator or the clock. Without a ROM, the board starts as a clock. Both builds support USB serial commands and a USB numeric keypad that defaults to off.
+
+Follow the [toolchain setup](hw/firmware/stm32f103/README.md#build), then run the following commands from the repository root to build and test the clock without a ROM.
+
+```sh
+cd hw/firmware/stm32f103
+python build.py --test
+```
+
+For the calculator, run `python build.py --test --rom ../../../simulator/li3301a.rom` from the firmware directory. The [first installation](hw/firmware/stm32f103/README.md#first-installation) uses SWD and the full `build/clock.bin` or `build/calculator.bin` image. Back up any existing ROM first. A full flash write replaces the entire 64 KiB.
+
+### WebHID controls and recovery
+
+Run `python serve_webhid.py` from `hw/firmware/stm32f103`. Open [the local WebHID page](http://127.0.0.1:8765/) in desktop Chrome or Edge, click **Connect device** and select **Retro 506**.
+
+- **Settings** lets you adjust brightness from 5% to 100% in 5% steps, select a whole-hour offset from UTC−12 to UTC+14, sync the clock with your computer and test the numeric keypad. On the board, hold **2F** for 1.2 seconds to open the [settings menu](hw/firmware/stm32f103/README.md#on-device-menu). Select `PC ON` to enable the keypad.
+- **Firmware** installs `build/retro506.r506` over USB. The standard package updates the application and preserves the ROM on the board.
+- **Recovery** uses a resident 3 KiB HID loader. If a write stops, reconnect to **Retro 506 Loader** and write the complete package again. If the application is unresponsive, hold **CE** while resetting the MCU to force loader mode.
+
+See the [update and recovery guide](hw/firmware/stm32f103/README.md#update-and-recovery) for the flash layout and recovery steps, or browse the [WebHID source](hw/firmware/stm32f103/webhid/).
+
+---
+
+## Legal & Preservation Notice
 *This is a non-commercial educational and historical preservation project. No proprietary ROM binaries or third-party trademarks are distributed in this GitHub repository; users can obtain the preserved 4,096-byte ROM from the Internet Archive (https://archive.org/details/li3301a_rom) or supply their own dump (`li3301a.rom` / `li3301a_rom.hex`) and optional custom `logo.png`. Any brand names mentioned are trademarks of their respective owners and are used purely for historical identification.*
