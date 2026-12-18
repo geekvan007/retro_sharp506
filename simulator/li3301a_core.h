@@ -397,6 +397,12 @@ typedef struct {
     uint8_t  key_z;          /* sampled active-low 4-bit row pins Z[3:0] */
     calc_key_t last_key;
 
+    /* Factory ATE Test Mode pins (QFP48 Pin 8 COL1_NOE, COL1 mode select, COL3..10 8-bit bus) */
+    uint8_t  ate_col1_noe;   /* 0=Normal mode, 1=ATE test mode (X5_O=!COL1_NOE tri-states COL1) */
+    uint8_t  ate_col1_in;    /* When COL1_NOE=1: 0=ROM Readout on COL3..10, 1=Ext Opcode Inject */
+    uint8_t  ate_ext_word;   /* External 8-bit instruction driven onto COL3..10 when X20_Y=1 */
+    uint8_t  ate_rom_out;    /* Internal ROM word driven onto COL3..10 when COL1_NOE=1, COL1=0 */
+
     /* Execution counters & rolling disassembly history */
     uint64_t cycles;
     uint16_t capture;
@@ -501,7 +507,17 @@ static inline void li3301a_step_autonomous(li3301a_machine_t *m) {
 
     uint8_t sr = m->rom_row & 31u;
     uint8_t sc = m->rom_col & 127u;
-    uint8_t w  = LI3301A_ROM[sr][sc];
+    uint8_t rom_w = LI3301A_ROM[sr][sc];
+    /* Exact silicon ATE bus mux (OA X5, X7, X20, X21, X23, X24, M13..M16):
+     *   X20_Y = COL1_NOE && COL1
+     *   COL1_NOE=0        : Normal mode (internal ROM -> PLA)
+     *   COL1_NOE=1,COL1=0 : ATE ROM Readout mode (internal ROM driven out onto COL3..COL10)
+     *   COL1_NOE=1,COL1=1 : ATE External Instruction Injection (COL3..COL10 -> PLA, ROM tri-stated) */
+    bool ate_inject = (m->ate_col1_noe != 0u) && (m->ate_col1_in != 0u);
+    uint8_t w = ate_inject ? m->ate_ext_word : rom_w;
+    if (m->ate_col1_noe != 0u && m->ate_col1_in == 0u) {
+        m->ate_rom_out = rom_w;
+    }
     uint8_t en = (m->ctx_flag == CTX_NONE) ? 1u : 0u;
     uint8_t ca5 = m->ca & 31u;
     uint8_t eff_ca = m->row_zero_next ? (uint8_t)(ca5 | 0x10u) : ca5;
@@ -697,6 +713,7 @@ static inline void li3301a_step_autonomous(li3301a_machine_t *m) {
                     case 0xA0:
                         nu = (uint8_t)(((ca5 >> 1) & 8u) | ((~eff_row) & 7u));
                         break;
+                    case 0x94: /* NOP (never executed as opcode in 4 KB ROM) */
                     default:
                         break;
                 }

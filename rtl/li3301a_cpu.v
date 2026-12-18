@@ -32,6 +32,11 @@ module li3301a_cpu #(
     output reg  [23:0] lcd_lit_com3, // Decoded lit pixels for COM3
 
     output wire        halted,       // 1 when halted by 0xFD STOP
+    input  wire        ate_col1_noe, // QFP48 Pin 8: 0=Normal, 1=ATE Test Mode (X5_O=!COL1_NOE)
+    input  wire        ate_col1_in,  // When ate_col1_noe=1: 0=ROM Readout, 1=Ext Instruction Inject
+    input  wire [7:0]  ate_ext_word, // External opcode on COL3..COL10 when X20_Y=1
+    output wire [7:0]  ate_rom_out,  // Internal ROM word driven on COL3..COL10 when NOE=1,COL1=0
+    output wire        ate_bus_oe,   // 1 when internal ROM drivers (M13..M16) are enabled (!X20_Y)
     output wire [11:0] dbg_pc,       // {rom_row[4:0], rom_col[6:0]}
     output wire [3:0]  dbg_u,        // Accumulator U[3:0]
     output wire [4:0]  dbg_ca,       // RAM column address CA[4:0]
@@ -114,13 +119,15 @@ module li3301a_cpu #(
     reg [9:0]  x28_cols;
 
     // ------------------------------------------------------------------------
-    // Masked ROM instantiation
+    // Masked ROM instantiation + Silicon ATE Bus Mux (X5, X7, X20, X21, X23, M13..M16)
     // ------------------------------------------------------------------------
-    wire [7:0] w;
+    wire [7:0] rom_w;
     li3301a_rom #(.ROM_FILE(ROM_FILE)) u_rom (
         .addr ({rom_row, rom_col}),
-        .data (w)
+        .data (rom_w)
     );
+    wire       ate_x20_y = ate_col1_noe & ate_col1_in; // 1 = External Instruction Injection
+    wire [7:0] w         = ate_x20_y ? ate_ext_word : rom_w;
 
     // ------------------------------------------------------------------------
     // Combinational decode & next-state logic
@@ -284,6 +291,7 @@ module li3301a_cpu #(
                             nca = {ca[4], ca[3:0] - 4'd1};
                         end
                         8'hA0: nu = {ca[4], ~eff_row};
+                        8'h94: ; // NOP (unused opcode; appears only 3x as data/operand in ROM)
                         default: ;
                     endcase
                 end
@@ -488,8 +496,10 @@ module li3301a_cpu #(
     assign lcd_com_n = com_mask;
     assign lcd_seg   = lcd_q;
     assign lcd_ac    = lcd_d;
-    assign halted    = ~run;
-    assign dbg_pc    = {rom_row, rom_col};
+    assign halted      = ~run;
+    assign ate_rom_out = rom_w;
+    assign ate_bus_oe  = ~ate_x20_y;
+    assign dbg_pc      = {rom_row, rom_col};
     assign dbg_u     = U;
     assign dbg_ca    = ca;
     assign dbg_row   = row;

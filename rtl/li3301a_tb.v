@@ -15,6 +15,11 @@ module li3301a_tb;
     wire        lcd_ac;
     wire [23:0] lcd_lit_com0, lcd_lit_com1, lcd_lit_com2, lcd_lit_com3;
     wire        halted;
+    reg         ate_col1_noe = 1'b0;
+    reg         ate_col1_in  = 1'b0;
+    reg  [7:0]  ate_ext_word = 8'h00;
+    wire [7:0]  ate_rom_out;
+    wire        ate_bus_oe;
     wire [11:0] dbg_pc;
     wire [3:0]  dbg_u;
     wire [4:0]  dbg_ca;
@@ -53,6 +58,11 @@ module li3301a_tb;
         .lcd_lit_com2 (lcd_lit_com2),
         .lcd_lit_com3 (lcd_lit_com3),
         .halted       (halted),
+        .ate_col1_noe (ate_col1_noe),
+        .ate_col1_in  (ate_col1_in),
+        .ate_ext_word (ate_ext_word),
+        .ate_rom_out  (ate_rom_out),
+        .ate_bus_oe   (ate_bus_oe),
         .dbg_pc       (dbg_pc),
         .dbg_u        (dbg_u),
         .dbg_ca       (dbg_ca),
