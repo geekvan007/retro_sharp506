@@ -22327,7 +22327,7 @@
 			)
 		)
 	)
-	(gr_text "8MHz"
+	(gr_text "12MHz"
 		(at 248.6 114.2 0)
 		(layer "F.SilkS")
 		(uuid "556b046c-3be1-4f67-8b54-1bce15ad2c97")
