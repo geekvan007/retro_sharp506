@@ -6,7 +6,7 @@ The v1.3C mainboard uses a two-layer PCB, follows the v1.1 keypad routing patter
 
 The board retains the USB-C receptacle U9, the charging circuit, the 4 × 10 keypad and the direct connection to the [LED display board](../retro_sharp506_led).
 
-**Prototype status.** The board still needs bench testing. The [latest checks](#verification) found four track-angle errors on `LED_3V3`. Review the [battery-sense options](#battery-sensing) and [USB charging limits](#usb-and-charging) before assembly.
+**Prototype status.** The board passes the [electrical and design rule checks](#verification) and still needs bench testing. Review the [battery-sense options](#battery-sensing) and [USB charging limits](#usb-and-charging) before assembly.
 
 ![Front of the v1.3C mainboard. Some custom footprints have no 3D model.](../renders/main-v1.3C-front.png)
 
@@ -144,7 +144,7 @@ The [custom KiCad rules](retro_506_mcu.kicad_dru) and [project net classes](retr
 | --- | --- | --- |
 | VBAT | 0.45–1.00 mm | The routes from U16 to U8, U7 and U4 stay on the front layer. The rule minimum is 0.40 mm. |
 | VBUS | 0.35–1.00 mm | The feed connects U9 to J2 pin 1 and the charger. It uses both layers, with a branch to U3. The rule minimum is 0.30 mm. |
-| LED_3V3 | 0.40–1.00 mm | U2 to J2 pin 7 runs on the front. The preferred width is 0.9144 mm and the minimum is 0.40 mm. |
+| LED_3V3 | 0.40–1.00 mm | The 1.00 mm feed runs directly from U2 to J2 pin 7 on the front. A 0.9144 mm branch feeds C2, and a 0.50 mm trace connects C2 to TP6. |
 | USB_DP and USB_DM | 0.15 mm | Both traces stay on the front without signal vias. The main pair targets a 0.15 mm gap and 90 Ω ±10% differential impedance. The fabricator still needs to confirm the stackup and impedance. |
 | COL1 and ROW4 | 0.16–0.305 mm | The keypad area uses wider traces than the controller breakout. The pair has a dedicated 1.00 mm clearance rule. |
 
@@ -163,18 +163,18 @@ KiCad CLI 10.0.8 reported the following results for the v1.3C mainboard. The sch
 | Check | Result |
 | --- | --- |
 | Electrical rules (ERC) | 0 violations |
-| PCB design rules (DRC) | 4 track-angle errors on `LED_3V3`, two at 45° and two at 90° |
+| PCB design rules (DRC) | 0 violations |
 | Unconnected items | 0 |
 | Schematic and PCB differences | 0 |
 
-Run the following commands from this directory to reproduce the checks. With `--exit-code-violations`, the DRC command returns a nonzero exit code while those errors remain.
+The `LED_3V3` route uses 135° bends. DRC passed both with the saved copper fills and after refilling all zones. Run these commands from this directory to repeat the checks. Both should return exit code 0.
 
 ```sh
 kicad-cli sch erc --format json --exit-code-violations -o erc.json retro_506_mcu.kicad_sch
-kicad-cli pcb drc --format json --refill-zones --schematic-parity --exit-code-violations -o drc.json retro_506_mcu.kicad_pcb
+kicad-cli pcb drc --format json --all-track-errors --refill-zones --schematic-parity --exit-code-violations -o drc.json retro_506_mcu.kicad_pcb
 ```
 
-An earlier layout passed both checks. Tests on separate copies confirmed that DRC detected 45° and 90° bends, insufficient clearance around locating holes and mounting rings, insufficient spacing between COL1 and ROW4, and undersized VBAT traces. The mechanical comparison against v1.1 covered the orientation, position, pads and hole diameters of 46 fixed components. The 22 mounting holes, board outline and row and column assignments of all 40 keys matched v1.1.
+Tests on separate copies confirmed that DRC detected 45° and 90° bends, insufficient clearance around locating holes and mounting rings, insufficient spacing between COL1 and ROW4, and undersized VBAT traces. The mechanical comparison against v1.1 covered the orientation, position, pads and hole diameters of 46 fixed components. The 22 mounting holes, board outline and row and column assignments of all 40 keys matched v1.1.
 
 ### Prototype checklist
 
