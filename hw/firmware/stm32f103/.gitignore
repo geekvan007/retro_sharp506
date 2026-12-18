@@ -1,0 +1,9 @@
+build/
+__pycache__/
+
+# Keep user-supplied ROMs and local firmware images out of Git.
+*.rom
+*.bin
+*.hex
+*.elf
+*.r506
