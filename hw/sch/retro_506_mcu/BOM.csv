@@ -83,5 +83,5 @@
 "U8","TP4056","Sharp506:TP4056","1",""
 "U9","UTC-0002S00","Sharp506:UTC-0003S","1",""
 "U16","18650","Sharp506:BAT18650","1",""
-"Y1","12MHz CL20p","Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm","1",""
+"Y1","HSE CL20p","Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm","1",""
 "Y2","32768Hz CL12.5p","Sharp506:Crystal_3215_LSE","1",""

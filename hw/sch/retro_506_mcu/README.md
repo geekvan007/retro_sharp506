@@ -31,7 +31,7 @@ Fit R16, R17 and C17 in either configuration. Both use the same firmware. With R
 - Some custom footprints lack 3D models. U9 retains the UTC-0002S00 part designation and the UTC-0003S pad pattern. Check the contact order, locating posts and shell dimensions against a sample before ordering.
 - The clearance check for J1 and J3 used 8.7 mm tall straight headers and the display and enclosure STEP models. Two 3.10 mm wide plugs leave an estimated 1.10 mm between their sides. J3 has at least 1.05 mm clearance to the display bracket during vertical insertion and removal. Test the fit with real connectors and cables to account for assembly tolerances and cable bends.
 - C14 and C18 use 10 µF ceramic capacitors in 1206 packages. The recommended type is 16 V X7R. Check effective capacitance under DC bias.
-- Y1 is a 12 MHz crystal with an assumed 20 pF load and 33 pF C0G capacitors at C3 and C4. Y2 is a 32.768 kHz crystal with an assumed 12.5 pF load and 18 pF C0G capacitors at C5 and C6. Verify oscillator startup and daily RTC drift on the prototype.
+- Y1 is the high-speed external (HSE) crystal. Choose its frequency to match the clock settings in both the bootloader and application. The design assumes a 20 pF load with 33 pF C0G capacitors at C3 and C4. Y2 is a 32.768 kHz crystal with an assumed 12.5 pF load and 18 pF C0G capacitors at C5 and C6. Verify oscillator startup and daily RTC drift on the prototype.
 
 ### Optional buzzer
 

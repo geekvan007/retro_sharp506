@@ -1,6 +1,6 @@
 # Retro 506 firmware for STM32F103C8T6
 
-This bare-metal C firmware targets the [Retro 506 v1.3C mainboard](../../sch/retro_506_mcu/README.md) and also supports the earlier v1.2B board. It uses the STM32F1 registers directly, with a 12 MHz HSE, a 72 MHz system clock, a 48 MHz USB clock and a 32.768 kHz LSE.
+This bare-metal C firmware targets the [Retro 506 v1.3C mainboard](../../sch/retro_506_mcu/README.md) and also supports the earlier v1.2B board. It uses the STM32F1 registers directly. The HSE crystal (Y1) must match the PLL settings in both the [bootloader](boot.c) and the [application](main.c) to produce the 72 MHz system clock and 48 MHz USB clock. The RTC uses a 32.768 kHz LSE.
 
 A board with a valid LI3301A ROM can run the calculator or show the time. Without a ROM, it starts as a clock. Both configurations support the USB numeric keypad, serial commands, [WebHID settings](#webhid-settings) and [firmware recovery](#update-and-recovery).
 

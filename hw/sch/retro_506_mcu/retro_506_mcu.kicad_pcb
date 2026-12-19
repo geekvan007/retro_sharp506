@@ -17397,7 +17397,7 @@
 				)
 			)
 		)
-		(property "Value" "12MHz CL20p"
+		(property "Value" "HSE CL20p"
 			(at 0 2.45 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -22327,7 +22327,7 @@
 			)
 		)
 	)
-	(gr_text "12MHz"
+	(gr_text "HSE"
 		(at 248.6 114.2 0)
 		(layer "F.SilkS")
 		(uuid "556b046c-3be1-4f67-8b54-1bce15ad2c97")
