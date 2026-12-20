@@ -32,6 +32,10 @@ static uint8_t line_code[7] = {0x00,0xc2,0x01,0,0,0,8};
 
 #include "keypad.h"
 static uint8_t keyboard_idle, keyboard_protocol;
+#ifdef PC_MEDIA
+static uint8_t media_idle;
+static uint32_t media_sent;
+#endif
 static bool keyboard_data_pending;
 static uint32_t keyboard_sent, keyboard_acks, keyboard_data_acks, keyboard_last_key;
 static uint8_t hid_reply[CONTROL_PACKET], hid_request[CONTROL_PACKET], snapshot[SNAPSHOT_SIZE];
@@ -52,6 +56,9 @@ static void reset_interfaces(void) {
     fill[1]=0;
     keypad_set(false);
     keyboard_idle=keyboard_leds=0;
+#ifdef PC_MEDIA
+    media_idle=0;
+#endif
     keyboard_protocol=1;
     keyboard_acks=keyboard_data_acks=0;
     keyboard_data_pending=false;
@@ -113,6 +120,11 @@ static void usb_setup(const uint8_t *s) {
     SEG_LOG(diag_setup(req,value,index,len));
     EP0_LOG(trace_setup(req,value,len));
     bool kbd=index==HID_INTERFACE, vendor=index==CONTROL_INTERFACE;
+#ifdef PC_MEDIA
+    bool media=index==MEDIA_INTERFACE;
+#else
+    const bool media=false;
+#endif
     static uint8_t reply[2];
     control_left = new_address = 0;
     control_data = reply;
@@ -131,7 +143,19 @@ static void usb_setup(const uint8_t *s) {
         } else goto stall;
         break;
     case 0x8106: /* HID and report descriptors */
-        if (!kbd && !vendor) goto stall;
+        if (!kbd && !vendor && !media) goto stall;
+#ifdef PC_MEDIA
+        if (media) {
+            if (value==0x2100) {
+                control_data=config_desc+MEDIA_DESC;
+                control_left=9;
+            } else if (value==0x2200) {
+                control_data=media_report_desc;
+                control_left=sizeof media_report_desc;
+            } else goto stall;
+            break;
+        }
+#endif
         if (value==0x2100) {
             control_data=config_desc+(kbd ? KEYBOARD_DESC : CONTROL_DESC);
             control_left=9;
@@ -155,20 +179,23 @@ static void usb_setup(const uint8_t *s) {
             usb_ep(2, INTR, CDC_NOTIFY, 0);
             usb_ep(HID_EP, INTR, KBD_TX, 0);
             usb_ep(CONTROL_EP, INTR, CTL_TX, CTL_RX);
+#ifdef PC_MEDIA
+            usb_ep(MEDIA_EP, INTR, MEDIA_TX, 0);
+#endif
         } else {
-            for (unsigned i=1;i<=CONTROL_EP;i++) ep_set(i,0x3030,0,CTR);
+            for (unsigned i=1;i<=LAST_EP;i++) ep_set(i,0x3030,0,CTR);
         }
         break;
     case 0x8008: reply[0] = configured; control_left = 1; break;
     case 0x8000: reply[0] = 1; control_left = 2; break;
-    case 0x8100: if (index>3) goto stall; control_left=2; break;
+    case 0x8100: if (index>=USB_INTERFACES) goto stall; control_left=2; break;
     case 0x8200:
     case 0x0201:
     case 0x0203: {
         unsigned n=index&15;
         bool in=index&0x80;
-        if (value || (index & ~0x8fu) || n>CONTROL_EP ||
-            (!in && (n==2 || n==HID_EP))) goto stall;
+        if (value || (index & ~0x8fu) || n>LAST_EP ||
+            (!in && (n==2 || n==HID_EP || n>CONTROL_EP))) goto stall;
         unsigned shift=in ? 4 : 12;
         if (req==0x8200) {
             reply[0]=((EP(n)>>shift)&3)==1;
@@ -179,6 +206,9 @@ static void usb_setup(const uint8_t *s) {
             else {
                 ep_set(n,7u<<shift,(in ? 2u : 3u)<<shift,0);
                 if (n==HID_EP) keyboard_dirty=true;
+#ifdef PC_MEDIA
+                if (n==MEDIA_EP) media_dirty=true;
+#endif
                 if (in && n==CONTROL_EP) {
                     reply_busy=false;
                     ep_set(n,0x3000,RX_VALID,0);
@@ -187,8 +217,8 @@ static void usb_setup(const uint8_t *s) {
         }
         break;
     }
-    case 0x810a: if (index>3) goto stall; control_left=1; break;
-    case 0x010b: if (index>3 || value) goto stall; break;
+    case 0x810a: if (index>=USB_INTERFACES) goto stall; control_left=1; break;
+    case 0x010b: if (index>=USB_INTERFACES || value) goto stall; break;
     case 0x2120:
         if (index || len!=7) goto stall;
         control_out=OUT_LINE;
@@ -198,6 +228,10 @@ static void usb_setup(const uint8_t *s) {
     case 0xa101: /* GET_REPORT */
         if (kbd && value==0x0100) {
             control_data=keyboard_report; control_left=HID_PACKET;
+#ifdef PC_MEDIA
+        } else if (media && value==0x0100) {
+            reply[0]=media_report; control_left=MEDIA_PACKET;
+#endif
         } else if (kbd && value==0x0200) {
             reply[0]=keyboard_leds; control_left=1;
         } else if (vendor && (value==0x0100 || value==0x0200)) {
@@ -215,11 +249,18 @@ static void usb_setup(const uint8_t *s) {
         else goto stall;
         return;
     case 0xa102: /* GET_IDLE */
-        if (value || (!kbd && !vendor)) goto stall;
-        reply[0]=kbd ? keyboard_idle : 0; control_left=1; break;
+        if (value || (!kbd && !vendor && !media)) goto stall;
+        reply[0]=kbd ? keyboard_idle : 0;
+#ifdef PC_MEDIA
+        if (media) reply[0]=media_idle;
+#endif
+        control_left=1; break;
     case 0x210a: /* SET_IDLE, in units of 4 ms */
-        if ((value&255) || len || (!kbd && !vendor)) goto stall;
+        if ((value&255) || len || (!kbd && !vendor && !media)) goto stall;
         if (kbd) keyboard_idle=value>>8;
+#ifdef PC_MEDIA
+        else if (media) media_idle=value>>8;
+#endif
         else if (value) goto stall;
         break;
     case 0xa103:
@@ -301,6 +342,14 @@ static void drain(void) {
         keyboard_dirty=false;
         keyboard_sent=ticks;
     }
+#ifdef PC_MEDIA
+    if ((media_dirty || (media_idle && elapsed(ticks,media_sent,4u*media_idle))) &&
+        (EP(MEDIA_EP)&(0x30|CTR_TX))==TX_NAK) {
+        usb_tx(MEDIA_EP,&media_report,MEDIA_PACKET);
+        media_dirty=false;
+        media_sent=ticks;
+    }
+#endif
     if (pending && (EP(1)&0x30)==TX_NAK && !(EP(1)&CTR_TX)) {
         unsigned n=sizeof(txbuf)-head;
         if (n>63) n=63;

@@ -80,12 +80,32 @@ static void test_usb(void) {
         if (config_desc[i+1]==4) assert(config_desc[i+2]==interfaces++);
         if (config_desc[i+1]==5) endpoints++;
         if (config_desc[i+1]==0x21) {
+#ifdef PC_MEDIA
+            if (sections==2) {
+                assert(i==MEDIA_DESC && config_desc[i+7]==sizeof media_report_desc);
+                sections++;
+                continue;
+            }
+#endif
             assert(i==(sections ? CONTROL_DESC : KEYBOARD_DESC));
             assert(config_desc[i+7]==(sections ? sizeof control_report_desc : sizeof hid_report_desc));
             sections++;
         }
     }
+    assert(config_desc[4]==interfaces && USB_INTERFACES==interfaces);
+#ifdef PC_MEDIA
+    assert(interfaces==5 && endpoints==7 && sections==3);
+    static const uint8_t extra[40]={[5]=0x2b,[11]=0x29,[23]=0x4a,[25]=0x50,
+        [27]=0x51,[29]=0x4f,[31]=0x52,[32]=0x2c,[33]=0x4d,[35]=0x47,[37]=0x39};
+    static const uint8_t consumer[40]={[3]=128,[8]=16,[13]=1,[15]=2,[17]=4,
+#ifdef LEGACY_VOLUME_KEYS
+        [18]=64,[21]=8,[28]=32};
+#else
+        [18]=32,[21]=8,[28]=64}; /* RM increases volume, M+ decreases it */
+#endif
+#else
     assert(interfaces==4 && endpoints==6 && sections==2);
+#endif
     uint8_t keys[40]={0}, report[8], buf[64]={0};
     const uint8_t expected[40]={
         0x5f,0,0x60,0,0x61,0,0x54,0,0,0,
@@ -105,7 +125,14 @@ static void test_usb(void) {
             keys[i]=1;
             hid_keyboard_report(report,keys,lock);
             assert(!report[0] && !report[1]);
-            assert(report[2]==(lock ? expected[i] : unlocked[i]));
+            unsigned code=lock ? expected[i] : unlocked[i];
+#ifdef PC_MEDIA
+            if (extra[i]) code=extra[i];
+            assert(hid_media_report(keys)==consumer[i]);
+            assert(!(code && consumer[i]));
+            assert((!code && !consumer[i])==(i==1 || i==7 || i==9)); /* 2F, OFF, ON */
+#endif
+            assert(report[2]==code);
             for (unsigned j=3;j<8;j++) assert(!report[j]);
             keys[i]=0;
             hid_keyboard_report(report,keys,lock);
@@ -400,6 +427,9 @@ int main(int argc, char **argv) {
 #ifdef RAM_EXEC
     test_preferences();
     test_sound_pc();
+#ifdef PC_MEDIA
+    test_pc_controls();
+#endif
     test_ram();
 #endif
 #endif

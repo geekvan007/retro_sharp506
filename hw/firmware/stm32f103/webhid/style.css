@@ -153,3 +153,43 @@ nav button:disabled{opacity:.55}
 #ramPanel p,#ramInfo{display:block;font-size:13px;color:var(--quiet);margin:12px 0;overflow-wrap:anywhere}
 #ramPanel button{padding:9px 12px}
 #ramInfo{margin-bottom:0;font-family:Consolas,monospace}
+#pcMap{margin-top:22px}
+.pc-layout{margin:16px 0 6px;border:1px solid var(--edge);background:#fffefa;border-radius:14px;padding:clamp(10px,2vw,22px)}
+.map-head,#lockStatus{display:flex;justify-content:space-between;align-items:center}
+.map-head{margin-bottom:15px}
+.map-head b{letter-spacing:-.3px;font-size:19px}
+.map-head span,.pc-layout small{font-size:13px;color:var(--quiet)}
+.pcb,.function-keys,.number-keys{display:grid;gap:8px}
+.pcb{grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:22px}
+.function-keys{grid-template-columns:repeat(3,minmax(0,1fr))}
+.number-keys{grid-template-columns:repeat(4,minmax(0,1fr))}
+.function-keys,.number-keys{grid-template-rows:repeat(6,62px)}
+.pcb [data-key]{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f3f3ed;border:1px solid #e1e2da;box-shadow:0 2px #dbdcd3}
+.pcb b{font:600 17px/1.35 Consolas,monospace}
+.pcb span{font-size:12px;color:#555c59;line-height:1.45;text-align:center}
+.pcb .local{background:#fff0e5;color:#ab380e}
+.pcb .media{background:#eaf5f0;color:#155741}
+.pcb .lock{background:#eef3fa;color:#234675}
+.pcb .lock.lit{color:#fff;background:#146248}
+.pcb .lock.lit span{color:inherit}
+.pcb .enter{grid-row:span 2}
+.pcb .zero{grid-column:span 2}
+.pcb [data-key].pressed{outline:3px solid var(--orange);outline-offset:-2px}
+.lamp-guide{display:flex;gap:24px;align-items:center;border-top:1px solid var(--edge);padding:14px 0;margin-top:18px;font-size:14px}
+.lamp-guide [data-lock]{display:flex;align-items:center;white-space:nowrap;line-height:1.75}
+.lamp-guide b{font:600 14px Consolas,monospace;min-width:55px}
+.lamp-guide p{max-width:520px}
+#lockStatus{margin-top:10px;color:#dad8ce;font:12px Consolas,monospace}
+[data-lock]:not(.lock):before{content:"";display:inline-block;background:#91958f;margin-right:7px;width:8px;height:8px;border-radius:50%}
+[data-lock].lit:not(.lock):before{background:#2ec680;box-shadow:0 0 0 2px #2ec68026}
+@media(max-width:720px){
+  .pcb{grid-template-columns:1fr;gap:16px}
+  .lamp-guide{display:block}
+  .lamp-guide p{margin-top:9px}
+  .map-head{flex-wrap:wrap;gap:4px 14px}
+  .function-keys,.number-keys{gap:5px;grid-template-rows:repeat(6,58px)}
+}
+@media(max-width:430px){
+  .pcb span{font-size:10px;overflow-wrap:anywhere}
+  #lockStatus{font-size:10px}
+}

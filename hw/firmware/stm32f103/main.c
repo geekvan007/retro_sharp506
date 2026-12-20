@@ -580,6 +580,10 @@ static void command(const char *s) {
         append(keypad_on?"KBD=1":"KBD=0");
         append(configured?" USB=1":" USB=0");
         append((keyboard_leds&1)?" NUM=1":" NUM=0");
+#ifdef PC_MEDIA
+        append((keyboard_leds&2)?" CAPS=1":" CAPS=0");
+        append((keyboard_leds&4)?" SCR=1":" SCR=0");
+#endif
         append(" ACK="); number(keyboard_acks,1);
         append(" DATA="); number(keyboard_data_acks,1);
     } else if (!menu.page && equal(s,"HID ON") && configured && !usb_suspended && !enter_loader) {
@@ -691,25 +695,37 @@ static void uart_poll(void) {
 static void refresh(void) {
     static uint32_t shown=UINT32_MAX;
     uint8_t fresh[13];
-    if (!clock_view || menu.page || keypad_on) shown=UINT32_MAX;
+    bool pc_indicator=show_pc_indicator(clock_view);
+    if (!clock_view || menu.page || pc_indicator) shown=UINT32_MAX;
     if (menu.page) {
         menu_frame(fresh,&menu,seconds(),ticks,rtc_ok);
-    } else if (keypad_on) {
+    } else if (pc_indicator) {
         memset(fresh,0,sizeof fresh);
-        /* Flash P's point on a USB-confirmed key report. C's is Num Lock. */
+        /* Flash P's point on a USB-confirmed keyboard report. */
         fresh[0]=0x73;
         if (keyboard_data_acks && !elapsed(ticks,keyboard_last_key,120)) fresh[0]|=0x80;
+#ifdef PC_MEDIA
+        fresh[1]=0x39;
+#else
         fresh[1]=0x39 | ((keyboard_leds&1) ? 0x80 : 0);
+#endif
     } else if (clock_view) {
         uint32_t local=local_seconds();
         bool warn=low_battery && (ticks&512);
         uint32_t key=local|(warn ? BIT(17) : 0);
+#ifdef PC_MEDIA
+        /* An LED output report can change between two RTC ticks. */
+        key|=(uint32_t)pc_lock_lights()<<14;
+#endif
         if (shown==key) return;
         shown=key;
         if (rtc_ok) time_frame(fresh,local,LI3301A_GLYPHS);
         else memset(fresh,0x40,13);
         if (warn) fresh[6]=0x40;
     } else memcpy(fresh,cpu.lcd.pos_bytes,13);
+#ifdef PC_MEDIA
+    if (keypad_on && !menu.page) fresh[12]=pc_lock_lights();
+#endif
     __asm volatile("cpsid i" ::: "memory");
     for (unsigned i=0; i<13; ++i) next_frame[i]=fresh[i];
     __asm volatile("cpsie i" ::: "memory");

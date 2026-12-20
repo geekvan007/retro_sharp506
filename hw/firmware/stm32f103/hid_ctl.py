@@ -52,6 +52,7 @@ def snapshot(dev):
                 rtc=bool(flags & 4), low=bool(flags & 8), switch=int(bool(flags & 16)),
                 keypad=bool(flags & 32), battery_mv=int.from_bytes(r[2:4], "little"),
                 brightness=r[4], num_lock=bool(r[5] & 1),
+                caps_lock=bool(r[5] & 2), scroll_lock=bool(r[5] & 4),
                 time="%02d:%02d:%02d" % tuple(r[6:9]) if flags & 4 else None,
                 keys="".join(f"{b:X}" for b in r[9:19]), display=r[19:32].hex(" "))
 

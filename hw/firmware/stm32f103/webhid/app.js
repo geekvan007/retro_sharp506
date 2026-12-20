@@ -346,6 +346,7 @@ function render() {
   $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsSettings && !$('confirm').checked);
   if (!app) {
     showKeypadTest(false);
+    showPcMap(null);
     $('mode').textContent=s?'LOADER':'USB';
     $('rom').textContent=$('voltage').textContent=$('keypad').textContent='—';
     $('keypad').setAttribute('aria-checked','false');
@@ -471,6 +472,28 @@ function display(bytes) {
     svg.append(g);
   });
 }
+function showPcMap(r) {
+  const legacyVolume=session?.state.version===0x010211;
+  const mapVersion=legacyVolume?'v1.2.17':'v1.2.18';
+  if ($('pcMapVersion').textContent!==mapVersion) {
+    $('pcMapVersion').textContent=mapVersion;
+    $('mPlusAction').textContent=legacyVolume?'Volume +':'Volume −';
+    $('rmAction').textContent=legacyVolume?'Volume −':'Volume +';
+  }
+  const active=r && session?.state.version>=0x010211 && (r[1]&32) && !(r[1]&64);
+  $('lockStatus').hidden=!active;
+  for (const el of document.querySelectorAll('[data-lock]')) {
+    const lit=!!(active && (r[5]&Number(el.dataset.lock)));
+    el.classList.toggle('lit',lit);
+    if (el.parentElement.id==='lockStatus') el.setAttribute('aria-label',el.textContent+(lit?' on':' off'));
+  }
+  // Reference K1..K40 runs down each four-row matrix column.
+  for (const el of document.querySelectorAll('#pcMap [data-key]')) {
+    const n=Number(el.dataset.key)-1;
+    el.classList.toggle('pressed',!!(active && (r[9+(n>>2)]&(1<<(n&3)))));
+  }
+}
+
 function showKeypadTest(active) {
   const field=$('keypadTest');
   field.parentElement.hidden=!active;
@@ -519,8 +542,10 @@ async function snapshot(force=true) {
   if (r.length!==32 || r[0]!==1 || session!==conn) throw Error('Could not read device status.');
   keypad=!!(r[1]&32);
   showKeypadTest(keypad && !(r[1]&64));
+  showPcMap(r);
   const flags=['LRN','STAT','M','E','GRAD','RAD','DEG'].filter((_,i)=>r[31]&(1<<i));
-  $('mode').textContent=(r[1]&64)?'SET':keypad?'PC':(r[1]&1)?'CLOCK':['CALC',...flags].join(' · ');
+  const pcMode=conn.state.version>=0x010210 && (r[1]&1)?'CLOCK · PC':'PC';
+  $('mode').textContent=(r[1]&64)?'SET':keypad?pcMode:(r[1]&1)?'CLOCK':['CALC',...flags].join(' · ');
   $('rom').textContent=r[1]&2?'Loaded':'Absent';
   const mv=r[2]+256*r[3];
   $('voltage').textContent=mv?(mv/1000).toFixed(2)+' V':'Measuring…';

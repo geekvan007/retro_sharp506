@@ -129,7 +129,88 @@ static void test_sound_pc(void) {
     assert(keypad_on);
     keypad_set(false);
     puts("PASS: auto PC on USB configuration and clock entry, release guard, manual exit, suspend and reconnect");
+#ifdef CLOCK_PC_DISPLAY
+    clock_view=true;
+    clock_pc_step(true,false,false,false,false);
+    clock_pc_step(true,true,false,false,false);
+    assert(keypad_on && !show_pc_indicator(clock_view));
+    memset(d,0,sizeof d);
+    keypad_scan(d);
+    d[20]=1; keypad_scan(d);
+    assert(keyboard_report[2] && !show_pc_indicator(clock_view));
+    d[20]=0; keypad_scan(d);
+    hold_second(); press(KEY_EQ);
+    assert(!menu.page && keypad_on && !show_pc_indicator(clock_view));
+    hold_second(); press(KEY_CE);
+    assert(!menu.page && keypad_on && !show_pc_indicator(clock_view));
+    keypad_suspend();
+    clock_pc_step(true,true,false,false,false);
+    assert(keypad_on && !show_pc_indicator(clock_view));
+    press(KEY_ON);
+    clock_pc_step(true,true,false,false,false);
+    assert(!keypad_on && !show_pc_indicator(clock_view));
+    keypad_set(true);
+    assert(show_pc_indicator(true) && show_pc_indicator(false));
+    keypad_set(false);
+    clock_view=false;
+    clock_pc_step(false,true,false,false,false);
+    puts("PASS: clock stays visible with automatic USB keypad, input, menu save/cancel and resume, manual PC indicator");
+#endif
 }
+
+#ifdef PC_MEDIA
+static void test_pc_controls(void) {
+    uint8_t keys[40]={0};
+    keypad_set(true);
+    keys[13]=keys[39]=1;
+    keypad_scan(keys);
+    assert(wait_release && !keyboard_report[2] && !media_report);
+    memset(keys,0,sizeof keys);
+    keypad_scan(keys);
+    keyboard_leds=0;
+    keys[20]=keys[15]=1; /* 1 and play/pause */
+    keypad_scan(keys);
+    assert(keyboard_report[2]==0x1e && media_report==2);
+    keyboard_dirty=media_dirty=false;
+    for (unsigned v=0;v<8;v++) {
+        keyboard_leds=v;
+        keypad_scan(keys);
+        assert(!keyboard_dirty && !media_dirty && keyboard_report[2]==0x1e && media_report==2);
+    }
+    keys[20]=0;
+    keypad_scan(keys);
+    assert(!keyboard_report[2] && media_report==2);
+    keys[20]=1;
+    keypad_scan(keys);
+    assert(keyboard_report[2]==0x59);
+    hold_second();
+    assert(!media_report && !keyboard_report[2] && media_dirty && keyboard_dirty);
+    press(KEY_CE);
+    keypad_scan(keys);
+    assert(wait_release && !media_report && !keyboard_report[2]);
+    memset(keys,0,sizeof keys);
+    keypad_scan(keys);
+    keys[8]=keys[37]=1;
+    keypad_scan(keys);
+    assert(media_report==16 && keyboard_report[2]==0x39);
+    press(KEY_ON);
+    assert(!keypad_on && !media_report && !keyboard_report[2] && !pc_lock_lights());
+    keypad_set(true);
+    memset(keys,0,sizeof keys);
+    keypad_scan(keys);
+    keys[28]=1; /* K35, M+ */
+    keypad_scan(keys);
+#ifdef LEGACY_VOLUME_KEYS
+    assert(media_report==32);
+#else
+    assert(media_report==64);
+#endif
+    keypad_suspend();
+    assert(!keypad_on && media_dirty && !media_report);
+    keyboard_leds=0;
+    puts("PASS: simultaneous keyboard and media, held keys, lock changes, release on menu, exit and suspend");
+}
+#endif
 
 static void test_ram(void) {
     static uint8_t payload[RAM_BYTES],received[RAM_BYTES+1];

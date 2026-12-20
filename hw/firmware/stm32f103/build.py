@@ -70,7 +70,7 @@ def main():
     parser.add_argument("--out", type=Path, default=here / "build")
     parser.add_argument("--test", action="store_true", help="also run native simulation tests")
     parser.add_argument("--usb-trace", action="store_true", help="save first three EP0 enumeration summaries in RAM")
-    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution")
+    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution, 1.2.16 keeps the clock visible during automatic PC mode, 1.2.17 adds lock indicators and media controls, 1.2.18 swaps the two volume keys")
     parser.add_argument("--pack", type=Path, help="package a custom application linked for the loader")
     args = parser.parse_args()
     parts = args.version.split(".")
@@ -129,6 +129,12 @@ def main():
             includes.append("-DIDLE_MONITOR")
         if version >= 0x01020f:
             includes.extend(["-DFLASH_PREFS", "-DRAM_EXEC"])
+        if version >= 0x010210:
+            includes.append("-DCLOCK_PC_DISPLAY")
+        if version >= 0x010211:
+            includes.append("-DPC_MEDIA")
+        if version == 0x010211:
+            includes.append("-DLEGACY_VOLUME_KEYS")
         if args.test:
             test = folder / "test.exe"
             subprocess.run(["gcc", "-std=c11", "-O2", *includes, "test.c", "-o", test],

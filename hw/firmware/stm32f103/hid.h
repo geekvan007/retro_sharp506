@@ -17,6 +17,33 @@ static const uint8_t hid_report_desc[] = {
     0xc0
 };
 
+#ifdef PC_MEDIA
+/* A separate interrupt IN endpoint keeps the boot keyboard and WebHID
+   report layouts unchanged. One bit per Consumer usage, no report IDs. */
+enum { MEDIA_INTERFACE=4, MEDIA_EP=5, MEDIA_PACKET=1 };
+static const uint8_t media_report_desc[] = {
+    0x05,0x0c, 0x09,0x01, 0xa1,0x01,
+    0x15,0x00, 0x25,0x01, 0x75,0x01, 0x95,0x08,
+    0x09,0xb6, 0x09,0xcd, 0x09,0xb5, 0x09,0xb7, /* previous, play/pause, next, stop */
+    0x09,0xe2, 0x09,0xe9, 0x09,0xea, 0x0a,0x92,0x01, /* mute, vol+, vol-, calculator */
+    0x81,0x02, 0xc0
+};
+static inline uint8_t hid_media_report(const uint8_t down[40]) {
+    static const uint8_t bits[KEY_COUNT]={
+        [KEY_SIN]=1, [KEY_COS]=2, [KEY_TAN]=4, [KEY_YX]=8,
+        [KEY_X_TO_M]=16, [KEY_COMP]=128,
+#ifdef LEGACY_VOLUME_KEYS
+        [KEY_MPLUS]=32, [KEY_RM]=64
+#else
+        [KEY_MPLUS]=64, [KEY_RM]=32
+#endif
+    };
+    uint8_t report=0;
+    for (unsigned i=0;i<40;i++) if (down[i]) report|=bits[LI3301A_KEYMAP[i].id];
+    return report;
+}
+#endif
+
 /* Separate top-level collection so applications can open it even when
    Windows has claimed the keyboard. All lengths exclude the host's ID 0. */
 static const uint8_t control_report_desc[] = {
@@ -54,7 +81,14 @@ static inline void hid_keyboard_report(uint8_t out[HID_PACKET], const uint8_t do
         [KEY_4]=0x5c, [KEY_5]=0x5d, [KEY_6]=0x5e, [KEY_7]=0x5f,
         [KEY_8]=0x60, [KEY_9]=0x61, [KEY_DOT]=0x63,
         [KEY_ADD]=0x57, [KEY_SUB]=0x56, [KEY_MUL]=0x55, [KEY_DIV]=0x54,
-        [KEY_EQ]=0x58, [KEY_CE]=0x2a, [KEY_K2]=0x53
+        [KEY_EQ]=0x58, [KEY_CE]=0x2a, [KEY_K2]=0x53,
+#ifdef PC_MEDIA
+        [KEY_K1]=0x39, [KEY_X2]=0x47, /* Caps Lock, Scroll Lock */
+        [KEY_DRG]=0x29, [KEY_FE]=0x2b, [KEY_CHS]=0x2c, /* Esc, Tab, Space */
+        /* The lower two rows of the six-key navigation block. */
+        [KEY_LN]=0x4a, [KEY_EXP]=0x52, [KEY_SQRT]=0x4d, /* Home, Up, End */
+        [KEY_LOG]=0x50, [KEY_LPAREN]=0x51, [KEY_RPAREN]=0x4f /* Left, Down, Right */
+#endif
     };
     memset(out,0,HID_PACKET);
     unsigned count=0;

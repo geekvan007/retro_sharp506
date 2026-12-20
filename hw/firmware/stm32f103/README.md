@@ -110,14 +110,14 @@ The application and loader expose a vendor HID collection on usage page `0xFF00`
 
 ## USB keypad and HID control
 
-The application exposes CDC on interfaces 0 and 1, a standard keyboard on interface 2 and vendor HID on interface 3. Windows uses its built-in drivers. The application and loader use the test IDs [1209:0001](https://pid.codes/1209/0001/) and [1209:0002](https://pid.codes/1209/0002/), respectively. Replace these IDs before distribution. The page checks the product name and usage, then compares the MCU ID before and after each update.
+The application exposes CDC on interfaces 0 and 1, a standard keyboard on interface 2 and vendor HID on interface 3. From v1.2.17, interface 4 provides Consumer Control. Windows uses its built-in drivers. The application and loader use the test IDs [1209:0001](https://pid.codes/1209/0001/) and [1209:0002](https://pid.codes/1209/0002/), respectively. Replace these IDs before distribution. The page checks the product name and usage, then compares the MCU ID before and after each update.
 
 ### Using the keypad
 
-From v1.2.15, entering clock mode with a configured USB host activates the keypad. A charge-only connection leaves the clock visible. Calculator mode stays local by default. For manual control use the **Numeric keypad** switch on the page, the `PC` menu, or the `HID ON` command over USB or serial. In clock mode with USB connected, you can also hold K1 for about 1.2 seconds. Release all keys to begin typing. The display shows `PC` and local calculation pauses.
+From v1.2.15, entering clock mode with a configured USB host activates the keypad. A charge-only connection leaves the clock visible. Calculator mode stays local by default. For manual control use the **Numeric keypad** switch on the page, the `PC` menu, or the `HID ON` command over USB or serial. In clock mode with USB connected, you can also hold K1 for about 1.2 seconds. Release all keys to begin typing. From v1.2.16, automatic keypad activation keeps the LED clock running in HH-MM-SS format. Key reports and Num Lock changes leave the time visible. Press ON/C to stop typing and keep the clock. Enabling the keypad manually after exiting shows `PC` and pauses local calculation.
 
-- The dot beside **P** flashes for 120 ms when the USB host acknowledges a changed report containing a valid key. The dot beside **C** stays on when the host reports Num Lock enabled.
-- With Num Lock on, digits and the decimal point use keypad codes. With Num Lock off or unknown, they use the main keyboard digit and period codes to avoid navigation and Delete. An LED change during a held key does not repeat the digit. Only an explicit K2 press toggles Num Lock.
+- When the display reads `PC`, the dot beside **P** flashes for 120 ms when the USB host acknowledges a changed report containing a valid key. Through v1.2.16 the dot beside **C** indicates Num Lock. In v1.2.17 the separate RAD lamp shows this state.
+- With Num Lock on, digits and the decimal point use keypad codes. With Num Lock off or unknown, they use the main keyboard digit and period codes to avoid navigation and Delete. An LED change during a held key does not repeat the digit. K2 sends the Num Lock key.
 - The four arithmetic operators use keypad codes. **=** sends keypad Enter and **CE** sends Backspace.
 - Press **ON/C** or send `HID OFF` to exit. A manual exit lasts until clock mode is selected again or USB reconfigures. Switching to calculator mode or unplugging USB releases the keyboard. USB suspend releases all keys. Resume restores automatic PC mode if it was active.
 
@@ -135,7 +135,7 @@ The vendor HID interface accepts the same commands as the serial port. Each outp
 | 1 | Bits 0–7 indicate clock mode, ROM present, RTC ready, low battery, S1 high, keypad active, menu open and clock sync requested |
 | 2–3 | Battery millivolts |
 | 4 | Brightness percentage |
-| 5 | Keyboard LED state |
+| 5 | Host keyboard LED state. Bits 0, 1 and 2 give Num Lock, Caps Lock and Scroll Lock. |
 | 6–8 | Local hours, minutes and seconds |
 | 9–18 | Key matrix columns |
 | 19–31 | Display buffer |
@@ -174,6 +174,37 @@ The loader verifies Flash before acknowledging commit. Check application mode, M
 | 2 | Control SETUP received |
 | 3 | USB address applied |
 | 4 | Host selected the configuration |
+
+### PC controls and LED board v1.2.18
+
+Build with `python build.py --version 1.2.18 --test` and install `build/power-1218/retro506.r506`. The diagram in WebHID follows the MCU board's physical switch coordinates. The two blocks are separated by a gap. The zero key spans two columns and Enter spans two rows.
+
+In PC mode, M+ lowers the volume and RM raises it. WebHID shows the opposite assignments when connected to v1.2.17. Calculator memory operations are unchanged.
+
+| Left 1 | Left 2 | Left 3 | Right 1 | Right 2 | Right 3 | Right 4 |
+|---|---|---|---|---|---|---|
+| COMP · Calculator | OFF · Sleep | ON/C · Exit PC | 2ndF · Hold for menu | x→M · Mute | M+ · Volume down | RM · Volume up |
+| DRG · Esc | F↔E · Tab | K1 · Caps Lock | CE · Backspace | +/− · Space | ÷ | × |
+| sin · Previous | tan · Next | K2 · Num Lock | 7 | 8 | 9 | − |
+| cos · Play/pause | yˣ · Stop | x² · Scroll Lock | 4 | 5 | 6 | + |
+| ln · Home | EXP · Up | √ · End | 1 | 2 | 3 | = · Enter |
+| log · Left | ( · Down | ) · Right | 0 | 0 (same key) | . | = (same key) |
+
+The left stack of the LED board is wired to COM13. The HID keyboard output report on interface 2 controls these lamps in PC mode. A key press sends its usage to the computer and waits for the host to report the lock state. Changes from another keyboard on the same host work when the OS shares LED state. Calculator mode keeps the angle indicators. The charging lamps and the four other status lamps have no lock function.
+
+| Position | LED board | Segment | MCU key | Host function | HID LED bit |
+|---|---|---|---|---|---|
+| Top | D3 GRAD | E | K1 (K32) | Caps Lock | 1 |
+| Middle | D1 RAD | G | K2 (K40) | Num Lock | 0 |
+| Bottom | D2 DEG | F | x² (K24) | Scroll Lock | 2 |
+
+The new Consumer Control interface uses interrupt IN endpoint 0x85 with an independent single-byte report and no report ID. The 157-byte USB configuration retains the existing CDC, boot keyboard and vendor HID interface numbers. Media keys follow the [USB-IF HID Usage Tables](https://www.usb.org/sites/default/files/hut1_5.pdf). The active player and operating system decide how to handle them. Switching away from PC, opening the settings menu and USB suspend clear both reports.
+
+For a bench check, connect in clock mode and type digits while the clock advances. Toggle each lock once from the board and once from the computer. Check the lamps against the table and `python hid_ctl.py SNAPSHOT`. Play a track and try the transport and volume controls. Press ON/C and verify that the LEDs clear, then switch S1 to calculator mode and check DRG.
+
+### Clock display during USB input v1.2.16
+
+Run `python build.py --version 1.2.16 --test`. The update is `build/power-1216/retro506.r506`. With S1 in clock mode, connect to a computer and wait for USB configuration. Check that seconds advance on the board while typing 123 into a text field. WebHID shows **CLOCK · PC** and **Numeric keypad ON**. Open and close the settings menu and verify the clock returns. Press ON/C to disable typing. The clock remains visible.
 
 ### Settings and key sound v1.2.15
 
@@ -294,7 +325,7 @@ J3 pins from pin 1 are GND, TXD and RXD. Use 115200 baud, 8N1. USB CDC accepts t
 | `KEYS` | Ten hex digits for COL1 through COL10. Bits 0–3 represent ROW1 through ROW4. A set bit indicates a pressed key. |
 | `CLOCK` | Show the clock |
 | `CALC` | Select calculator mode with a valid ROM or wake the calculator after its display timeout |
-| `HID` | Report keypad state, USB configuration, Num Lock, total keyboard acknowledgments (`ACK`) and acknowledged changes containing valid keys (`DATA`). DATA excludes empty reports, idle repeats and rollover errors. |
+| `HID` | Report keypad state, USB configuration, Num Lock, Caps and Scroll Lock (v1.2.17+), total keyboard acknowledgments (`ACK`) and acknowledged changes containing valid keys (`DATA`). DATA excludes empty reports, idle repeats and rollover errors. |
 | `HID ON` / `HID OFF` | Enable or disable the numeric keypad |
 
 Successful changes return `OK`. An unknown command, invalid argument or incompatible device state returns `ERR`. USART1 interrupts buffer complete commands. The USB CDC receiver checks the packet length again before parsing. For USB problems, check the battery, the 3.3 V rail, VBUS detection, the D+ pull-up and the HSE oscillator.

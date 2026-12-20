@@ -15,7 +15,7 @@
     <strong class="brand"><svg width="36" height="26" viewBox="0 0 36 26" aria-hidden="true">
       <path d="M1 25 12 1h7L8 25zm10 0L22 1h7L18 25zm10 0L32 1h4v7l-8 17z" fill="currentColor"/>
     </svg>Retro <em>506</em></strong>
-    <a href="#keys">Key guide <span aria-hidden="true">↘</span></a>
+    <a href="#pcMap">Key guide <span aria-hidden="true">↘</span></a>
   </header>
   <main>
     <div class="intro">
@@ -31,6 +31,9 @@
         <div class="instrument">
           <div class="labels"><b>RETRO 506</b><small id="mode">USB</small></div>
           <svg id="display" viewBox="0 0 345 45" role="img" aria-label="Calculator display"></svg>
+          <div id="lockStatus" hidden>
+            <span data-lock="2">Caps Lock</span><span data-lock="1">Num Lock</span><span data-lock="4">Scroll Lock</span>
+          </div>
         </div>
         <dl>
           <div><dt>Firmware</dt><dd id="version">—</dd></div>
@@ -149,6 +152,67 @@
       </section>
     </div>
     <p id="upgradeNote" class="note" hidden>Use trusted firmware only. Keep power connected while the loader replaces the application. Standard packages preserve the ROM on the board.</p>
+    <details id="pcMap" open>
+      <summary>PC key map · <span id="pcMapVersion">v1.2.18</span></summary>
+      <div class="pc-layout">
+        <div class="map-head"><b>Retro 506</b> <span>MCU board · PC mode</span></div>
+        <div class="pcb">
+          <div class="function-keys">
+            <div data-key="13" class="media"><b>COMP</b><span>Calculator</span></div>
+            <div data-key="29" class="local"><b>OFF</b><span>Sleep</span></div>
+            <div data-key="37" class="local"><b>ON/C</b><span>Exit PC</span></div>
+            <div data-key="6"><b>DRG</b><span>Esc</span></div>
+            <div data-key="21"><b>F↔E</b><span>Tab</span></div>
+            <div data-key="32" class="lock" data-lock="2"><b>K1</b><span>Caps Lock</span></div>
+            <div data-key="14" class="media"><b>sin</b><span>Previous</span></div>
+            <div data-key="30" class="media"><b>tan</b><span>Next</span></div>
+            <div data-key="40" class="lock" data-lock="1"><b>K2</b><span>Num Lock</span></div>
+            <div data-key="22" class="media"><b>cos</b><span>Play / pause</span></div>
+            <div data-key="7" class="media"><b>yˣ</b><span>Stop</span></div>
+            <div data-key="24" class="lock" data-lock="4"><b>x²</b><span>Scroll Lock</span></div>
+            <div data-key="15"><b>ln</b><span>Home</span></div>
+            <div data-key="8"><b>EXP</b><span>↑ Up</span></div>
+            <div data-key="16"><b>√</b><span>End</span></div>
+            <div data-key="23"><b>log</b><span>← Left</span></div>
+            <div data-key="31"><b>(</b><span>↓ Down</span></div>
+            <div data-key="39"><b>)</b><span>→ Right</span></div>
+          </div>
+          <div class="number-keys">
+            <div data-key="5" class="local"><b>2ndF</b><span>Hold · menu</span></div>
+            <div data-key="33" class="media"><b>x→M</b><span>Mute</span></div>
+            <div data-key="35" class="media"><b>M+</b><span id="mPlusAction">Volume −</span></div>
+            <div data-key="34" class="media"><b>RM</b><span id="rmAction">Volume +</span></div>
+            <div data-key="38"><b>CE</b><span>Backspace</span></div>
+            <div data-key="12"><b>+/−</b><span>Space</span></div>
+            <div data-key="25"><b>÷</b><span>Divide</span></div>
+            <div data-key="26"><b>×</b><span>Multiply</span></div>
+            <div data-key="1"><b>7</b></div>
+            <div data-key="9"><b>8</b></div>
+            <div data-key="17"><b>9</b></div>
+            <div data-key="27"><b>−</b><span>Subtract</span></div>
+            <div data-key="2"><b>4</b></div>
+            <div data-key="10"><b>5</b></div>
+            <div data-key="18"><b>6</b></div>
+            <div data-key="28"><b>+</b><span>Add</span></div>
+            <div data-key="3"><b>1</b></div>
+            <div data-key="11"><b>2</b></div>
+            <div data-key="19"><b>3</b></div>
+            <div data-key="36" class="enter"><b>=</b><span>Enter</span></div>
+            <div data-key="4" class="zero"><b>0</b></div>
+            <div data-key="20"><b>.</b><span>Decimal</span></div>
+          </div>
+        </div>
+        <div class="lamp-guide">
+          <div>
+            <div data-lock="2"><b>GRAD</b> D3 · Caps Lock</div>
+            <div data-lock="1"><b>RAD</b> D1 · Num Lock</div>
+            <div data-lock="4"><b>DEG</b> D2 · Scroll Lock</div>
+          </div>
+          <p>The three lamps on the left of the LED board follow the computer. Use either keyboard to change a lock. The clock stays visible in automatic PC mode.</p>
+        </div>
+        <small>Each key shows its marking above its PC action. Hold a key to see it highlighted while connected. Media actions depend on the operating system and player.</small>
+      </div>
+    </details>
     <details id="keys">
       <summary>Key guide · Hold 2F for 1.2 seconds to open settings</summary>
       <ol>
@@ -159,8 +223,8 @@
         <li>On v1.2.12 or later, press ON/C once after a calculator timeout to continue where you left off. Release it and press it again to clear.</li>
         <li>Press = to save and exit. Press ON/C or CE to cancel, or wait 60 seconds. Brightness starts at 5% and changes in 5% steps.</li>
         <li>Keep this page connected and press = on SYnC. The device uses the computer time and whole-hour UTC offset. For fractional offsets it keeps its own zone. If you see no PC, reconnect and retry. Sync again after a daylight saving change.</li>
-        <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. The display reads PC when active. Press ON/C to exit. On v1.2.15 or later, clock mode enables PC when a USB host configures the device. ON/C exits until you reconnect or return to clock mode. Clock sync and updates work with it off.</li>
-        <li>Click Key test or open a text editor and press 123 on the device. The dot beside P flashes when the USB host acknowledges a key report. A steady dot beside C means the host reports Num Lock on.</li>
+        <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. On v1.2.15 or later, clock mode enables the keypad when USB connects to a computer. From v1.2.16, the LED clock keeps running while you type. ON/C disables the keypad until you reconnect or return to clock mode. Enabling the keypad manually after exiting shows PC. Clock sync and updates work with it off.</li>
+        <li>Click Key test or open a text editor and press 123 on the device. When the display reads PC, the dot beside P flashes when the USB host acknowledges a key report. From v1.2.17 the three lamps follow the host lock state. Earlier versions show Num Lock as a dot beside C.</li>
         <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
       </ol>
     </details>
