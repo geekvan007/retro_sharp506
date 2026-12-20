@@ -78,3 +78,11 @@ footer{color:var(--muted);font:12px var(--mono);margin-bottom:26px;flex-wrap:wra
   .files button{padding:7px 11px}
   dl div{padding:5px 0}
 }
+.module dl{margin-top:10px}
+.glass{margin-bottom:14px}
+.flow #testInfo{margin:0 0 12px}
+#otherPage{color:#225e4b}
+@media(max-width:475px){
+  nav a:last-child{display:none}
+  nav a{font-size:13px}
+}

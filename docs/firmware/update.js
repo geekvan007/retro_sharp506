@@ -38,7 +38,6 @@ function matches(d) {
       d.collections.some(c=>c.usagePage===0xff00 && c.usage===1);
 }
 
-const hash='78a3ddf88fcf43a1a7d9a19d668a9001e6dea7f6a5c41abf1a7859363085739f';
 const label=(id,s)=>{ $(id).textContent=s; };
 let session, pkg, uid, target=0, expected, confirmed=false, complete=false;
 let busy=false, writing=false, waiting=false;
@@ -106,6 +105,7 @@ function render(){
   $('action').disabled=busy || !supported || !pkg;
   $('close').hidden=!uid || complete || busy;
   $('run').hidden=busy || !loader || !s.valid || s.updating;
+  Releases.lock(busy || !!expected || complete);
   for(const id of ['reset','choose','file']) $(id).disabled=busy || !!expected || complete;
 }
 async function task(fn) {
@@ -116,22 +116,16 @@ async function task(fn) {
   catch(e){say(e.name==='NotAllowedError'?'Grant device access in the browser.':e.message,true);}
   finally {busy=false; render();}
 }
-async function choose(file) {
+async function choose(file,item) {
   pkg=null;
-  $('reset').hidden=!file;
+  $('reset').hidden=!!item;
+  if(!item) Releases.local();
+  say(item?'Checking v'+item.version+'…':'Checking local package…');
   meter(null);
   display(null);
   for (const id of ['size','crc','fileName']) label(id,'—');
-  label('source',file?'LOCAL FILE':'FIRMWARE');
-  const name='retro506-v1.2.9.r506';
-  if (!file) {
-    const res=await fetch(name,{cache:'no-store'});
-    if (!res.ok) throw Error('Download failed. Choose a local package.');
-    file=await res.blob();
-    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
-    if (Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==hash)
-      throw Error('Release SHA-256 mismatch.');
-  }
+  label('source',item?item.label.toUpperCase():'LOCAL FILE');
+  if(item) file=await Releases.load(item);
   if(file.size>api.limit+28) throw Error('File too large.');
   const candidate=api.parse(new Uint8Array(await file.arrayBuffer()));
   if(candidate.overlapsROM) throw Error('Package would overwrite the calculator ROM.');
@@ -139,9 +133,9 @@ async function choose(file) {
   display(api.version(pkg.version));
   label('size',pkg.size.toLocaleString('en-US')+' B');
   label('crc',api.hex(pkg.crc));
-  label('fileName',file.name || name);
+  label('fileName',file.name);
   if (!supported) say('Use desktop Chrome or Edge over HTTPS.',true);
-  else say(file.name?'Use only a trusted local file.':'Package verified. Your calculator ROM will be preserved.');
+  else say(!item?'Use only a trusted local file.':'Package verified. Your calculator ROM will be preserved.');
 }
 async function closeDevice(){
   const old=session;
@@ -256,7 +250,7 @@ $('file').onchange=()=>{
   $('file').value='';
   if(f) task(()=>choose(f));
 };
-$('reset').onclick=()=>task(()=>choose());
+$('reset').onclick=()=>task(()=>choose(null,Releases.selected()));
 $('close').onclick=()=>task(reset);
 $('run').onclick=()=>task(async()=>{
   await api.run(session.exchange);
@@ -272,4 +266,4 @@ if (supported) navigator.hid.addEventListener('disconnect',event=>{
 window.addEventListener('beforeunload',event=>{
   if(writing){event.preventDefault(); event.returnValue=true;}
 });
-task(()=>choose());
+Releases.init(item=>task(()=>choose(null,item)));

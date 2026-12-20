@@ -6,14 +6,17 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Retro 506 · WebHID Firmware</title>
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1210">
 <script defer src="protocol.js"></script>
-<script defer src="update.js"></script>
+<link rel="stylesheet" href="releases.css">
+<script defer src="releases.js"></script>
+<script defer src="update.js?v=1210"></script>
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7"/><path d="M7 8h20v6H7zM7 18h5v3H7zM15 18h4v3h-4zM22 18h5v3h-5zM7 24h5v3H7zM15 24h4v3h-4z" fill="#fff9ed"/><path fill="#ff6433" d="M22 24h5v3h-5z"/></svg>Retro 506</div>
-  <nav><a href="https://github.com/geekvan007/retro_sharp506" rel="noopener" target="_blank">GitHub ↗</a></nav>
+  <nav><a id="otherPage" href="../webhid/">Device controls</a><a href="https://github.com/geekvan007/retro_sharp506" rel="noopener" target="_blank">GitHub ↗</a></nav>
 </header>
 <main>
   <div class="intro">
@@ -28,6 +31,7 @@
         <svg id="digits" viewBox="0 0 300 62" aria-hidden="true"></svg>
         <span id="version" class="sr"></span>
       </div>
+      <div id="versions" role="group" aria-label="Firmware version"></div>
       <dl>
         <div><dt>Package</dt><dd id="fileName">retro506-v1.2.9.r506</dd></div>
         <div><dt>Image size</dt><dd id="size">—</dd></div>
@@ -38,7 +42,7 @@
         <button id="choose" type="button">Choose file…</button>
         <input id="file" hidden type="file" accept=".r506">
       </div>
-      <button class="link" id="reset" hidden>Use the published package</button>
+      <button class="link" id="reset" hidden>Return to selected version</button>
     </section>
     <section class="flow">
       <div class="head"><h2>Update over USB</h2><span id="status"></span></div>
@@ -47,6 +51,7 @@
         <li><span>2</span><div><b>Enter update mode</b><small id="mode"></small></div></li>
         <li><span>3</span><div><b>Write and verify</b><small id="result"></small></div></li>
       </ol>
+      <p id="testInfo" hidden><b>Power test</b> · After verifying the update, unplug USB and set S1 to calculator mode. Compare idle current and active current at the same brightness. USB keeps the CPU at 72 MHz.</p>
       <div id="bar" hidden><progress value="0" max="100"></progress><output>0%</output></div>
       <p id="notice" role="status" aria-live="polite"></p>
       <button class="primary" id="action" disabled>Connect device</button>

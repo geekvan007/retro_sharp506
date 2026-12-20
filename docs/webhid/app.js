@@ -1,0 +1,488 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const api = Retro506;
+const names = ['Retro 506','Retro 506 Loader'];
+const filters = [1,2].map(productId => ({vendorId:0x1209,productId,usagePage:0xff00,usage:1}));
+const supported = !!navigator.hid && window.isSecureContext;
+const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let session, pkg, expected, waiting, busy=false, writing=false, cancelled=false, keypad=false;
+
+let polling=null, changeLevel=false, changeZone=false, changeTime=false;
+const pad=n=>String(n).padStart(2,'0');
+const hourCode=h=>(h<0?'-':'+')+pad(Math.abs(h));
+const zoneText=h=>'UTC'+hourCode(h)+':00';
+const clockText=(h,m,s)=>[h,m,s].map(pad).join(':');
+// HID commands and the native time field require colons. Only format display text.
+const displayTime=value=>value.replaceAll(':','-');
+function pcClock() {
+  const now=new Date(), offset=-now.getTimezoneOffset();
+  const time=clockText(now.getHours(),now.getMinutes(),now.getSeconds());
+  const label='UTC'+(offset<0?'-':'+')+pad(Math.floor(Math.abs(offset)/60))+':'+pad(Math.abs(offset)%60);
+  $('pcTime').textContent=displayTime(time)+' · '+label;
+  return {now,offset,time};
+}
+for (let h=-12;h<=14;h++) $('zone').add(new Option(zoneText(h),hourCode(h)));
+$('zone').value='+00';
+pcClock();
+setInterval(pcClock,1000);
+
+function note(text,kind='') {
+  $('feedback').textContent=text;
+  $('feedback').className=kind;
+}
+function panel(upgrade) {
+  $('preferences').hidden=upgrade;
+  $('updater').hidden=$('upgradeNote').hidden=!upgrade;
+  $('showSettings').setAttribute('aria-pressed',String(!upgrade));
+  $('showUpdate').setAttribute('aria-pressed',String(upgrade));
+}
+$('showSettings').onclick=()=>panel(false);
+$('showUpdate').onclick=()=>panel(true);
+function preferenceControls(app) {
+  const locked=!app || busy || session.menu;
+  $('showSettings').disabled=writing || !!session?.state?.loader || !!waiting;
+  $('showUpdate').disabled=writing;
+  $('brightness').disabled=!!locked;
+  $('zone').disabled=$('saveZone').disabled=$('sync').disabled=locked || !session.rtc || !session.modern;
+  $('saveTime').disabled=$('manualTime').disabled=locked || !session.rtc;
+  $('menuWarning').hidden=!session?.menu;
+  if (!app) {
+    $('currentTime').textContent='HH-MM-SS';
+    $('currentZone').textContent='UTC —';
+    $('level').textContent='—';
+    $('zone').value='+00';
+    $('manualTime').value='';
+    $('brightness').value='75';
+    changeLevel=changeZone=changeTime=false;
+  }
+}
+async function sendText(text) {
+  const tx=new Uint8Array(64);
+  tx.set(new TextEncoder().encode(text));
+  const reply=await session.exchange(tx);
+  return new TextDecoder().decode(reply).replace(/[\r\n\0]+$/,'');
+}
+async function readPreferences(r,force) {
+  const c=session, wasInMenu=c.menu, hadRtc=c.rtc;
+  c.menu=!!(r[1]&64);
+  c.rtc=!!(r[1]&4);
+  if (c.modern && (force || c.zone===undefined || (wasInMenu && !c.menu) || Date.now()-c.zoneRead>5000)) {
+    const offset=await sendText('TZ');
+    if (!/^[+-]\d{2}$/.test(offset) || +offset<-12 || +offset>14) throw Error('The device returned an invalid UTC offset.');
+    c.zone=Number(offset);
+    c.zoneRead=Date.now();
+  }
+  if (session!==c) return;
+  const current=clockText(r[6],r[7],r[8]);
+  $('currentTime').textContent=c.rtc?displayTime(current):'HH-MM-SS';
+  $('currentZone').textContent=c.modern?zoneText(c.zone):'Legacy firmware';
+  c.brightness=r[4];
+  if (!changeLevel) {
+    $('brightness').value=c.brightness;
+    $('level').textContent=r[4]+'%';
+  }
+  if (!changeZone && c.modern) $('zone').value=hourCode(c.zone);
+  if (!changeTime && document.activeElement!==$('manualTime') && c.rtc) $('manualTime').value=current;
+  $('lightHint').textContent=(r[1]&8)?'Low battery. The display is limited to 25% brightness.':'Adjust in 5% steps. Release the slider to save.';
+  if (wasInMenu!==c.menu || hadRtc!==c.rtc) {
+    render();
+    if (c.menu) note('Device menu open. Press = to save or ON/C to cancel.');
+    else if (!c.modern) note('Update to v1.2.0 or later to set the time zone and sync with your computer.','warn');
+    else if (!c.rtc) note('The device clock is unavailable.','warn');
+    else note('Device settings loaded.','good');
+  }
+}
+async function syncClock(requested=false) {
+  const {now,offset,time}=pcClock();
+  const integral=offset%60===0 && offset>=-720 && offset<=840;
+  const zone=integral?offset/60:session.zone;
+  const local=new Date(now.getTime()+zone*3600000);
+  const value=integral?time:clockText(local.getUTCHours(),local.getUTCMinutes(),local.getUTCSeconds());
+  changeTime=changeZone=false;
+  await command((requested?'PCSYNC ':'SYNC ')+value+' '+hourCode(zone));
+  if (session.zone!==zone) throw Error('The time zone did not match. Refresh the device status.');
+  note(integral?'Time and zone synced · '+zoneText(zone):
+    'Your computer uses a fractional offset. Time synced in '+zoneText(zone)+' using the device time zone.','good');
+}
+$('brightness').oninput=()=>{
+  changeLevel=true;
+  $('level').textContent=$('brightness').value+'%';
+};
+const slider=$('brightness');
+slider.onchange=async()=>{
+  const focused=document.activeElement===slider;
+  const value=slider.value;
+  changeLevel=false;
+  await task(async()=>{
+    await command('BRIGHT '+value);
+    if (session.brightness!==Number(value)) throw Error('The saved brightness differs from the requested value.');
+    note('Brightness saved at '+value+'%.','good');
+  });
+  if (focused && document.activeElement===document.body && !slider.disabled)
+    slider.focus({preventScroll:true});
+};
+// Older builds and the serial port can leave a value between two stops.
+// Match the physical +/- keys on the first arrow press from such a value.
+slider.onkeydown=e=>{
+  const level=session?.brightness, step=Number(slider.step);
+  if (busy || !level || level%step===0) return;
+  const up=e.key==='ArrowUp' || e.key==='ArrowRight';
+  if (!up && e.key!=='ArrowDown' && e.key!=='ArrowLeft') return;
+  e.preventDefault();
+  slider.value=(up?Math.ceil(level/step):Math.floor(level/step))*step;
+  slider.dispatchEvent(new Event('input'));
+  slider.dispatchEvent(new Event('change'));
+};
+$('zone').onchange=()=>{changeZone=true;};
+$('manualTime').oninput=()=>{changeTime=true;};
+$('sync').onclick=()=>task(()=>syncClock());
+$('saveZone').onclick=()=>task(async()=>{
+  const zone=$('zone').value;
+  changeZone=false;
+  await command('TZ '+zone);
+  if (session.zone!==Number(zone)) throw Error('The saved time zone differs from the requested value.');
+  note('Zone set to '+zoneText(session.zone)+'. Device time adjusted.','good');
+});
+$('saveTime').onclick=()=>task(async()=>{
+  let value=$('manualTime').value;
+  if (value.length===5) value+=':00';
+  if (!/^\d\d:\d\d:\d\d$/.test(value)) throw Error('Enter valid hours, minutes and seconds.');
+  if (changeZone && +$('zone').value!==session.zone) throw Error('Click Set zone before setting local time.');
+  changeTime=false;
+  await command('TIME '+value);
+  note('Device time set to '+displayTime(value)+'.','good');
+});
+
+// Serialize background feature reads and the front-panel SYnC request
+// with all user actions. Never poll the recovery interface.
+async function pollState() {
+  if (!session || session.state.loader || waiting || writing || busy || polling) return;
+  const conn=session;
+  polling=(async()=>{
+    try {
+      const flags=await snapshot(false);
+      if ((flags&0xc0)===0xc0 && !busy && conn===session && conn.modern) await syncClock(true);
+    } catch (e) {
+      if (session===conn) note(e.message||'Could not read the device. Reconnect and try again.','warn');
+    }
+  })();
+  await polling;
+  polling=null;
+}
+setInterval(pollState,500);
+
+function tell(title, message, kind='') {
+  if (kind==='warn' || (!session && !waiting && !pkg)) note(message,kind);
+  $('step').textContent=title;
+  $('message').textContent=message;
+  $('message').className=kind;
+}
+function progress(n) {
+  $('percent').textContent=n+'%';
+  $('progress').value=n;
+}
+function render() {
+  const s=session?.state;
+  const app=s && !s.loader;
+  preferenceControls(app);
+  $('status').textContent=app?'Connected':s?'Update mode':'Disconnected';
+  $('status').className=app?'online':s?'loader':'';
+  $('version').textContent=s?.valid?'v'+api.version(s.version):s?'Recovery needed':'—';
+  $('connect').textContent=session?'Disconnect':waiting?'Connect '+names[+waiting.loader]:'Connect device';
+  $('connect').disabled=busy || !supported;
+  for (const id of ['clock','keypad','refresh','calc']) $(id).disabled=busy || !app;
+  $('calc').disabled ||= !s?.rom;
+  if (session?.menu) for (const id of ['clock','calc','keypad']) $(id).disabled=true;
+  const locked=busy || !!expected;
+  $('drop').disabled=$('local').disabled=$('file').disabled=$('confirm').disabled=locked;
+  Releases.lock(locked);
+  $('powerRow').hidden=!app || s.version<0x010204;
+  $('run').hidden=!s?.loader || !s.valid || writing || s.updating;
+  $('run').disabled=busy;
+  $('cancel').hidden=!writing;
+  $('upgrade').textContent=writing?'Writing…':s?.loader?'Write firmware':'Enter update mode';
+  $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsROM && !$('confirm').checked);
+  if (!app) {
+    $('batteryClock').textContent='—';
+    showKeypadTest(false);
+    $('mode').textContent=s?'LOADER':'USB';
+    $('rom').textContent=$('voltage').textContent=$('keypad').textContent='—';
+    $('keypad').setAttribute('aria-checked','false');
+    display();
+  }
+}
+async function task(fn) {
+  if (busy) return;
+  busy=true;
+  render();
+  try { if (polling) await polling; await fn(); }
+  catch (error) {
+    const detail=error.name==='NotAllowedError'?'Select a device in the browser.':error.message;
+    tell('Action incomplete', detail,'warn');
+  } finally { busy=false; render(); }
+}
+
+// Bind the input listener before queuing OUT. One report is in flight at a time.
+function link(device) {
+  let rejectPending;
+  function exchange(tx) {
+    return new Promise((resolve,reject)=>{
+      if (rejectPending || !device.opened) return reject(Error('Device busy or disconnected.'));
+      const timer=setTimeout(()=>finish(Error('Device timed out. Reconnect and try again.')),3500);
+      function finish(error,result) {
+        clearTimeout(timer);
+        device.removeEventListener('inputreport',receive);
+        rejectPending=null;
+        if (error) reject(error);
+        else resolve(result);
+      }
+      function receive(e) {
+        if (e.reportId===0 && e.data.byteLength===64)
+          finish(null,new Uint8Array(e.data.buffer,e.data.byteOffset,64).slice());
+      }
+      rejectPending=finish;
+      device.addEventListener('inputreport',receive);
+      device.sendReport(0,tx).catch(finish);
+    });
+  }
+  return {device,exchange,disconnect(){ rejectPending?.(Error('USB disconnected. Reconnect the device.')); }};
+}
+async function close() {
+  const old=session;
+  session=null;
+  old?.disconnect();
+  if (old?.device.opened) await old.device.close().catch(()=>{});
+}
+function matches(d) {
+  return d.vendorId===0x1209 && [1,2].includes(d.productId) && d.productName===names[d.productId-1] &&
+      d.collections.some(c=>c.usagePage===0xff00 && c.usage===1);
+}
+async function open(device) {
+  if (!device || !matches(device)) throw Error('Select Retro 506 or Retro 506 Loader.');
+  const conn=link(device);
+  try {
+    await device.open();
+    const s=conn.state=await api.info(conn.exchange);
+    if (s.loader!==(device.productId===2) || (waiting && (waiting.uid!==s.uid || waiting.loader!==s.loader)))
+      throw Error('Reconnect the same device to continue.');
+    conn.modern=s.version>=0x010200;
+    session=conn;
+    waiting=null;
+    if (s.loader) {
+      panel(true);
+      expected=null;
+      tell(s.valid?'Ready to update':'Ready for recovery',
+           s.valid?'Check the package and click Write firmware. The previous application cannot be restored automatically.':'Application verification failed. Choose a complete, trusted package and write it again.',s.valid?'':'warn');
+      return;
+    }
+    if (expected) {
+      const wanted=expected;
+      expected=null;
+      api.verify(wanted,s);
+      progress(100);
+      tell('Update complete','Reconnected to the same device and verified the version, size and CRC32.','good');
+    } else tell('Device connected',pkg?'Check the version, then enter update mode.':'Choose a listed version or a local package.');
+    await snapshot();
+  } catch (error) {
+    if (session!==conn && device.opened) await device.close().catch(()=>{});
+    throw error;
+  }
+}
+async function reconnect(uid,loader) {
+  waiting={uid,loader};
+  await close();
+  render();
+  tell(expected?'Flash verified':'Waiting for restart','Looking for '+names[+loader]+'…');
+  const deadline=Date.now()+(loader?5500:45000);
+  while(Date.now()<deadline) {
+    await sleep(450);
+    const found=(await navigator.hid.getDevices()).filter(d=>matches(d) && d.productId===(loader?2:1));
+    if (found.length===1) {
+      try { await open(found[0]); return; }
+      catch(e) { if (session) throw e; }
+    }
+  }
+  tell(loader?'Connect the loader':expected?'Flash verified · Reconnect to verify version':'Reconnect to verify',
+       loader?'Click Connect Retro 506 Loader and allow it in the browser.':
+       'Keep battery power, unplug USB for 10 seconds, then reconnect and select Retro 506. Check the version before another write.');
+}
+
+function display(bytes) {
+  const svg=$('display');
+  const masks=bytes ? [0, ...[6,7,8,9,10,11,0,1,2,3,4,5].map(i=>bytes[i])]
+                    : [0,0,0,0,0,0x6d,0x3f,0x7d,0,0,0,0,0];
+  const lines=['5,2 17,2','19,5 19,17','19,23 19,35','5,38 17,38',
+               '3,23 3,35','3,5 3,17','5,20 17,20'];
+  const make=(type,attrs,lit)=>{
+    const el=document.createElementNS(svg.namespaceURI,type);
+    for (const [name,value] of Object.entries(attrs)) el.setAttribute(name,value);
+    if (lit) el.classList.add('lit');
+    return el;
+  };
+  svg.replaceChildren();
+  masks.forEach((mask,i)=>{
+    const g=make('g',{transform:'translate('+(6+26*i)+' 2) skewX(-5)', fill:'#103628'});
+    for (const [k,line] of lines.entries()) {
+      const [[x,y],[xx,yy]]=line.split(' ').map(s=>s.split(',').map(Number));
+      const pts=x===xx?[[x,y-2],[x+2,y],[x+2,yy],[x,yy+2],[x-2,yy],[x-2,y]]:
+        [[x-2,y],[x,y-2],[xx,y-2],[xx+2,y],[xx,y+2],[x,y+2]];
+      g.append(make('polygon',{points:pts.join(' ')},mask&(1<<k)));
+    }
+    g.append(make('circle',{cx:24,cy:38,r:2},mask&128));
+    svg.append(g);
+  });
+}
+function showKeypadTest(active) {
+  const field=$('keypadTest');
+  field.parentElement.hidden=!active;
+  if (!active) field.value='';
+}
+async function snapshot(force=true) {
+  const conn=session;
+  const view=await conn.device.receiveFeatureReport(0);
+  let r=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
+  if (r.length===33 && r[0]===0) r=r.subarray(1);
+  if (r.length!==32 || r[0]!==1 || session!==conn) throw Error('Could not read device status.');
+  keypad=!!(r[1]&32);
+  showKeypadTest(keypad && !(r[1]&64));
+  const flags=['LRN','STAT','M','E','GRAD','RAD','DEG'].filter((_,i)=>r[31]&(1<<i));
+  $('mode').textContent=(r[1]&64)?'SET':keypad?'PC':(r[1]&1)?'CLOCK':['CALC',...flags].join(' · ');
+  $('rom').textContent=r[1]&2?'Loaded':'Absent';
+  const mv=r[2]+256*r[3];
+  $('voltage').textContent=mv?(mv/1000).toFixed(2)+' V':'Measuring…';
+  $('keypad').setAttribute('aria-checked',String(keypad));
+  $('keypad').textContent=keypad?'ON':'OFF';
+  display(r.subarray(19));
+  await readPreferences(r,force);
+  if (force && session===conn && conn.state.version>=0x010204) {
+    const power=await sendText('POWER');
+    const mhz=power.match(/\bBAT_MHz=(\d+)\b/);
+    if (session===conn) $('batteryClock').textContent=Number(mhz?.[1])?mhz[1]+' MHz':'—';
+  }
+  return r[1];
+}
+async function command(text) {
+  if (await sendText(text)!=='OK') throw Error('Command rejected. Check the device menu and clock.');
+  await sleep(40);
+  await snapshot();
+}
+$('keypad').onclick=()=>task(async()=>{
+  await command(keypad?'HID OFF':'HID ON');
+  if (keypad) $('keypadTest').focus();
+});
+$('calc').onclick=()=>task(()=>command('CALC'));
+$('clock').onclick=()=>task(()=>command('CLOCK'));
+$('refresh').onclick=()=>task(snapshot);
+$('connect').onclick=()=>task(async()=>{
+  if (session) {
+    await close();
+    note('Disconnected. Reconnect to change settings.');
+    tell('Disconnected','Reconnect the device to continue.');
+    return;
+  }
+  const devices=await navigator.hid.requestDevice({filters:filters.filter(f=>!waiting || f.productId===(waiting.loader?2:1))});
+  if (devices.filter(matches).length!==1) throw Error('Select one Retro 506 device.');
+  await open(devices.find(matches));
+});
+if (supported) navigator.hid.addEventListener('disconnect',e=>{
+  if (session?.device!==e.device) return;
+  session.disconnect();
+  session=null;
+  if (!busy) tell('Device disconnected','Reconnect the USB cable, then click Connect device.','warn');
+  render();
+});
+else tell('WebHID unavailable','Use desktop Chrome or Edge over HTTPS.','warn');
+
+function selectFile(getFile,item) {
+  if (expected) return;
+  task(async()=>{
+    pkg=null;
+    progress(0);
+    $('confirm').checked=false;
+    $('overlap').hidden=true;
+    $('drop').classList.remove('ready');
+    $('filename').textContent='Choose or drop a .r506 file';
+    $('meta').textContent='Checked locally on this computer';
+    if(!item) Releases.local();
+    const file=await getFile();
+    if (!file || file.size>api.limit+28) throw Error('Choose a .r506 package that fits the application area.');
+    pkg=api.parse(new Uint8Array(await file.arrayBuffer()));
+    $('filename').textContent=file.name || 'retro506.r506';
+    $('meta').textContent='v'+api.version(pkg.version)+'  ·  '+pkg.size+' B  ·  '+api.hex(pkg.crc);
+    $('drop').classList.add('ready');
+    $('overlap').hidden=!pkg.overlapsROM;
+    if (supported) tell('Package verified',!session?'Connect your device to continue.':session.state.loader?
+      'Check the version and click Write firmware. Keep power connected.':'Click Enter update mode to restart as Retro 506 Loader.','good');
+  });
+}
+$('file').onchange=e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if (file) selectFile(()=>file);
+};
+$('drop').onclick=()=>$('file').click();
+document.ondragover=document.ondrop=e=>e.preventDefault();
+$('drop').ondragover=()=>$('drop').classList.add('hover');
+$('drop').ondragleave=()=>$('drop').classList.remove('hover');
+$('drop').ondrop=e=>{
+  $('drop').classList.remove('hover');
+  const file=e.dataTransfer.files[0];
+  if (file) selectFile(()=>file);
+};
+$('local').onclick=()=>$('file').click();
+$('confirm').onchange=render;
+$('run').onclick=()=>task(async()=>{
+  const {exchange,state}=session;
+  if (state.updating) return;
+  await api.run(exchange);
+  await reconnect(state.uid,false);
+});
+$('cancel').onclick=()=>{ cancelled=true; };
+$('upgrade').onclick=()=>task(async()=>{
+  const {exchange,state}=session;
+  if (!state.loader) {
+    await api.enter(exchange);
+    return reconnect(state.uid,true);
+  }
+  if (!confirm('Write v'+api.version(pkg.version)+' to this board? Keep USB and power connected.')) return;
+  cancelled=false;
+  writing=true;
+  progress(0);
+  render();
+  tell('Writing firmware','Keep the device connected. It will verify the firmware and restart.');
+  let committing=false;
+  try {
+    expected=await api.install(tx=>{
+      if (tx[1]===4) committing=true;
+      return exchange(tx);
+    },pkg,state,(pos,total)=>{
+      progress(Math.floor(99*pos/total));
+      if (pos===total) {
+        $('cancel').hidden=true;
+        tell('Verifying firmware','Waiting for the device to verify flash memory.');
+      }
+    },()=>cancelled);
+  } catch (e) {
+    if (committing) {
+      expected={uid:state.uid,version:pkg.version,size:pkg.size,crc:pkg.crc};
+      await close();
+      waiting={uid:state.uid,loader:false};
+      tell('Final confirmation missing','Reconnect Retro 506 to verify the version. If only the loader appears, reload this page and select the loader.','warn');
+      return;
+    }
+    if (session) {
+      try { session.state=await api.info(exchange); } catch { await close(); }
+    }
+    const retry=session?'Click Write firmware to restart from the beginning.':'Reconnect Retro 506 Loader and write the complete package.';
+    throw Error((cancelled?'Write stopped.':e.message.replace(/[.]?$/,'.'))+' '+retry);
+  } finally {
+    writing=false;
+    render();
+  }
+  await reconnect(state.uid,false);
+});
+window.addEventListener('beforeunload',e=>{
+  if (writing) { e.preventDefault(); e.returnValue=true; }
+});
+Releases.init(item=>selectFile(()=>Releases.load(item),item));

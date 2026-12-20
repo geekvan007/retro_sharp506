@@ -72,11 +72,18 @@ For the calculator, run `python build.py --test --rom ../../../simulator/li3301a
 
 ### WebHID controls and recovery
 
-**[Update in the browser](https://geekvan007.github.io/retro_sharp506/firmware/)** · [Download v1.2.9](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.9.r506)
+**[Device controls](https://geekvan007.github.io/retro_sharp506/webhid/)** · **[Quick updater](https://geekvan007.github.io/retro_sharp506/firmware/)** · [Try v1.2.10 for calculator power testing](https://geekvan007.github.io/retro_sharp506/firmware/?version=1.2.10)
+
+| Firmware | Download | Use |
+|---|---|---|
+| v1.2.9 | [Stable package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.9.r506) | Default on both pages |
+| v1.2.10 | [Power test package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.10.r506) | Battery calculator mode drops to 12 MHz while waiting for input and returns to 72 MHz on key activity |
 
 The hosted updater works with the 3 KiB R506HID2 loader on Retro 506 v1.2B and v1.3C. It preserves the installed calculator ROM. Set S1 to clock mode before connecting in desktop Chrome or Edge. Allow **Retro 506 Loader** when prompted. In calculator mode the USB connection can fail to return after a verified write. Wait 45 seconds, keep the battery connected, unplug USB for 10 seconds, then reconnect and verify the version before considering another write.
 
-For local settings, clock sync and keypad controls, use the full control page below.
+Use **Device controls** to adjust brightness, sync the clock, test the keypad or install either package. To measure battery current on v1.2.10, finish the update, disconnect USB, SWD and UART, and move S1 to calculator mode. Compare at the same brightness and with the same digits displayed. Reconnecting USB restores 72 MHz. The **Last battery clock** field reports the last speed sampled before reconnecting.
+
+To run the controls on a local server, follow these steps.
 
 Run `python serve_webhid.py` from `hw/firmware/stm32f103`. Open [the local WebHID page](http://127.0.0.1:8765/) in desktop Chrome or Edge, click **Connect device** and select **Retro 506**.
 

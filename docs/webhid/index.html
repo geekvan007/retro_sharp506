@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f5ef">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="../firmware/icon.svg" type="image/svg+xml">
+  <title>Retro 506 · Device control</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../firmware/releases.css">
+  <script defer src="../firmware/protocol.js"></script>
+  <script defer src="../firmware/releases.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <strong class="brand"><svg width="36" height="26" viewBox="0 0 36 26" aria-hidden="true">
+      <path d="M1 25 12 1h7L8 25zm10 0L22 1h7L18 25zm10 0L32 1h4v7l-8 17z" fill="currentColor"/>
+    </svg>Retro <em>506</em></strong>
+    <div class="links"><a id="otherPage" href="../firmware/">Quick updater</a><a href="#keys">Key guide ↘</a></div>
+  </header>
+  <main>
+    <div class="intro">
+      <nav aria-label="Device controls">
+        <button id="showSettings" aria-pressed="true" aria-controls="preferences">Settings</button>
+        <button id="showUpdate" aria-pressed="false" aria-controls="updater">Firmware</button>
+      </nav>
+      <span>WebHID <i></i> Direct USB</span>
+    </div>
+    <div class="layout">
+      <section class="device">
+        <div class="heading"><h2>Device</h2><span id="status">Disconnected</span></div>
+        <div class="instrument">
+          <div class="labels"><b>RETRO 506</b><small id="mode">USB</small></div>
+          <svg id="display" viewBox="0 0 345 45" role="img" aria-label="Calculator display"></svg>
+        </div>
+        <dl>
+          <div><dt>Firmware</dt><dd id="version">—</dd></div>
+          <div><dt>Battery</dt><dd id="voltage">—</dd></div>
+          <div id="powerRow" hidden><dt>Last battery clock</dt><dd id="batteryClock">—</dd></div>
+          <div><dt>LI3301A ROM</dt><dd id="rom">—</dd></div>
+          <div><dt>Numeric keypad</dt><dd><button id="keypad" role="switch" aria-label="USB numeric keypad" aria-checked="false" disabled>—</button></dd></div>
+        </dl>
+        <label class="keypad-test" hidden>Key test
+          <input id="keypadTest" type="text" inputmode="decimal" maxlength="64"
+                 placeholder="Click and try 123" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="controls">
+          <button id="calc" disabled>Calculator</button>
+          <button id="clock" disabled>Clock</button>
+          <button id="refresh" disabled>Refresh</button>
+        </div>
+        <p id="menuWarning" hidden>Device menu open. Press = to save or ON/C to cancel.</p>
+        <button class="wide dark" id="connect">Connect device</button>
+      </section>
+      <section id="preferences" aria-label="Settings">
+        <div class="settings-block">
+          <div class="heading"><h2><label for="brightness">Brightness</label></h2>
+            <output for="brightness" id="level">—</output></div>
+          <div class="range">
+            <span>5%</span>
+            <input type="range" id="brightness" min="5" max="100" step="5" value="75" disabled>
+            <span>100%</span>
+          </div>
+          <small id="lightHint">Adjust in 5% steps. Release the slider to save.</small>
+        </div>
+        <div class="settings-block clock-settings">
+          <div class="heading"><h2>Device time</h2><span class="mono" id="currentZone">UTC —</span></div>
+          <div id="currentTime" aria-label="Current device time">HH-MM-SS</div>
+          <div class="pc-line">Computer <span id="pcTime" class="mono"></span></div>
+          <button id="sync" class="wide accent" disabled>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 10a8 8 0 0 1 16-1M20 14a8 8 0 0 1-16 1"/></svg>
+            Sync with computer
+          </button>
+          <div class="manual">
+            <label for="zone">Time zone</label>
+            <select id="zone" disabled aria-label="Select a UTC offset in whole hours"></select>
+            <button id="saveZone" disabled>Set zone</button>
+            <label for="manualTime">Time</label>
+            <input id="manualTime" type="time" step="1" disabled aria-label="Enter hours, minutes and seconds">
+            <button id="saveTime" disabled>Set time</button>
+          </div>
+          <small>Sync sets the time and time zone. Changing just the zone converts the displayed time.</small>
+        </div>
+        <p id="feedback" role="status">Connect Retro 506 to view and change settings.</p>
+      </section>
+      <section class="update" id="updater" hidden>
+        <div class="heading"><h2>Firmware package</h2><span class="mono">.r506</span></div>
+        <div id="versions" role="group" aria-label="Firmware version"></div>
+        <p id="testInfo" hidden><b>Power test</b> · After verifying the update, unplug USB and set S1 to calculator mode. Compare idle current and active current at the same brightness. USB keeps the CPU at 72 MHz.</p>
+        <input type="file" id="file" accept=".r506" hidden>
+        <button id="drop" class="wide">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 25V4m-8 8 8-8 8 8M5 22v9h26v-9"/></svg>
+          <b id="filename">Choose or drop a .r506 file</b>
+          <span id="meta">Checked locally on this computer</span>
+        </button>
+        <div class="choices"><button id="local">Choose local file…</button><a id="download" download></a></div>
+        <div class="step">
+          <div class="line"><b id="step">Prepare update</b><output id="percent">0%</output></div>
+          <progress id="progress" max="100" value="0" aria-label="Firmware write progress"></progress>
+          <p id="message" role="status">Connect the USB cable and select Retro 506. For recovery, select Retro 506 Loader.</p>
+        </div>
+        <label id="overlap" hidden><input type="checkbox" id="confirm"> This application will overwrite the ROM area. I have backed up my ROM.</label>
+        <div class="actions">
+          <button id="upgrade" class="accent" disabled>Enter update mode</button>
+          <button id="run" hidden>Run app</button>
+          <button id="cancel" hidden>Stop writing</button>
+        </div>
+      </section>
+    </div>
+    <p id="upgradeNote" class="note" hidden>Set S1 to clock mode before upgrading. Keep the board powered. Both listed packages preserve the calculator ROM. If the application does not reconnect after 45 seconds, leave the battery connected, unplug USB for 10 seconds and reconnect to verify the version.</p>
+    <details id="keys">
+      <summary>Key guide · Hold 2F for 1.2 seconds to open settings</summary>
+      <ol>
+        <li>Tap 2F or × to move forward, or ÷ to go back. Press + or − to adjust a value. Hold either key to repeat.</li>
+        <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>Press = to save and exit. Press ON/C or CE to cancel, or wait 60 seconds. Brightness starts at 5% and changes in 5% steps.</li>
+        <li>Keep this page connected and press = on SYnC. The device uses the computer time and whole-hour UTC offset. For fractional offsets it keeps its own zone. If you see no PC, reconnect and retry. Sync again after a daylight saving change.</li>
+        <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. The display reads PC when active. Press ON/C to exit. The keypad starts off after each restart. Clock sync and updates work with it off.</li>
+        <li>Click Key test or open a text editor and press 123 on the device. The dot beside P flashes when the USB host acknowledges a key report. A steady dot beside C means the host reports Num Lock on.</li>
+        <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
+      </ol>
+    </details>
+    <details id="powerGuide">
+      <summary>How do I check the power test firmware?</summary>
+      <ol>
+        <li>Install v1.2.10 from Firmware. Once verified, unplug USB and move S1 to calculator mode. Keep the same brightness and display contents for current comparisons.</li>
+        <li>Measure battery current with USB, SWD and UART disconnected. The CPU runs at 72 MHz during calculations and drops to 12 MHz while waiting for input. The display stays on.</li>
+        <li>After a few idle seconds, reconnect USB and click Connect device. Last battery clock shows the last speed recorded before USB power returned. A dash means there is no sample. This value does not measure current.</li>
+      </ol>
+    </details>
+    <details id="help">
+      <summary>How do I recover after an interrupted update or an unresponsive app?</summary>
+      <ol>
+        <li>Open this page in desktop Chrome or Edge. In update mode only HID is active. The display and serial port turn off temporarily.</li>
+        <li>If a write stops, reconnect to <b>Retro 506 Loader</b>, select the complete package and click Write firmware. The loader skips incomplete applications.</li>
+        <li>If the app stops responding, hold <b>CE</b> and reset the MCU or cycle all power. Release CE when the loader appears. With a battery installed, reconnecting USB alone will leave the MCU running.</li>
+        <li>Your browser may ask you to select a device again when switching modes. Reconnect to <b>Retro 506</b> after the update to verify the version. For a custom app without this HID protocol, verify startup separately.</li>
+      </ol>
+    </details>
+  </main>
+  <footer><span>STM32F103C8</span><span>3 KiB Loader &nbsp; / &nbsp; 61 KiB application</span></footer>
+</body>
+</html>
