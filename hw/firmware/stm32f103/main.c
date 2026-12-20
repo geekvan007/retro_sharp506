@@ -1,14 +1,21 @@
-/* Retro 506 v1.2B, STM32F103C8T6, HSE 12 MHz / LSE 32768 Hz. */
+/* Retro 506 v1.2B / v1.3C, STM32F103C8T6, HSE 12 MHz / LSE 32768 Hz. */
 #include "settings.h"
 
 #define REG(a) (*(volatile uint32_t *)(a))
 #define BIT(n) (1u << (n))
 #define RCC(off) REG(0x40021000u+(off))
+#define FLASH_ACR REG(0x40022000u)
 #define PWR REG(0x40007000u)
 #define RTC(off) REG(0x40002800u+(off))
 #define BKP REG(0x40006c04u)
 #define BKP_SETTINGS REG(0x40006c08u)
 #define BKP_CHECK REG(0x40006c0cu)
+#ifdef USER_AUTO_OFF
+#define BKP_CALC_OFF REG(0x40006c10u)
+#define BKP_CALC_CHECK REG(0x40006c14u)
+#define BKP_CLOCK_OFF REG(0x40006c18u)
+#define BKP_CLOCK_CHECK REG(0x40006c1cu)
+#endif
 #define A 0x40010800u
 #define B 0x40010c00u
 #define TIM1(off) REG(0x40012c00u+(off))
@@ -23,6 +30,12 @@
 static li3301a_machine_t cpu;
 static volatile uint32_t ticks;
 static bool has_rom, clock_view, rtc_ok, sleep_requested, low_battery;
+static const clock_plan_t *plan;
+#ifdef CALC_DYNAMIC_CLOCK
+#include "calc_power.h"
+static calc_power_t calc_power;
+#endif
+static unsigned last_battery_mhz, stop_count, wake_lines;
 static uint32_t battery_mv, idle_since, tone_end, on_since;
 static uint32_t sense_start;
 static bool sensing;
@@ -30,6 +43,9 @@ static mode_input_t mode;
 static unsigned brightness = 75;
 static int zone_hours;
 static settings_menu_t menu;
+#ifdef USER_AUTO_OFF
+static auto_off_t auto_off={AUTO_OFF_DEFAULT,AUTO_OFF_DEFAULT};
+#endif
 static volatile uint8_t next_frame[13];
 static uint8_t slot, frame[13];
 
@@ -57,36 +73,65 @@ static inline void high(uint32_t port, unsigned pin) { REG(port+16)=BIT(pin); }
 static inline void low(uint32_t port, unsigned pin) { REG(port+16)=BIT(pin+16); }
 static inline bool read_pin(uint32_t port, unsigned pin) { return REG(port+8)&BIT(pin); }
 static void delay_us(unsigned us) {
+    uint32_t cycles=us*plan->mhz;
     uint32_t start=REG(0xe0001004u);
-    while ((uint32_t)(REG(0xe0001004u)-start) < us*72u) {}
+    while ((uint32_t)(REG(0xe0001004u)-start) < cycles) {}
 }
 static void sys_tick(void) { ticks++; }
 static unsigned fill[2];
 static uint8_t debounce[40], down[40];
 static uint32_t k1_since, off_pressed;
 static void receive(unsigned source, char c);
+#include "usb_attach.h"
+static usb_attach_t usb_link;
+#ifdef IDLE_MONITOR
+#include "idle_monitor.h"
+static idle_log_t idle_log;
+#endif
 #include "usb.h"
 #include "update.h"
 
-static void clocks(void) {
-    RCC(0) |= BIT(16); /* Start HSE. USB remains detached on oscillator failure. */
-    while (!(RCC(0)&BIT(17))) {}
-    REG(0x40022000u) = BIT(4)|2;
-    RCC(4) = (4u<<18)|BIT(16)|(2u<<14)|(4u<<8); /* 12 MHz * 6 = 72 MHz, USB = 48 MHz */
-    RCC(0) |= BIT(24);
+/* Prepare the PLL before masking interrupts. APB1 stays at SYSCLK/2 so
+   TIM2, TIM1 and USART1 all see SYSCLK. Never change a running PLL. */
+static void prepare_pll(void) {
+    FLASH_ACR=BIT(4)|2;
+    if (!(RCC(0)&BIT(24))) {
+        /* Preserve SW while selecting HSE x6, USB /1.5 and ADC /6. */
+        RCC(4)=(RCC(4)&3u)|(4u<<18)|BIT(16)|(2u<<14)|(4u<<8);
+        RCC(0)|=BIT(24);
+    }
     while (!(RCC(0)&BIT(25))) {}
-    RCC(4) |= 2;
-    while ((RCC(4)&12)!=8) {}
-    RCC(0x18) = BIT(0)|BIT(2)|BIT(3)|BIT(4)|BIT(9)|BIT(11)|BIT(12)|BIT(14);
-    RCC(0x1c) = BIT(0)|BIT(23)|BIT(27)|BIT(28);
+}
+
+static void select_sysclk(const clock_plan_t *target) {
+    unsigned sw=target==&full_speed ? 2u : 1u;
+    RCC(4)=(RCC(4)&~3u)|sw;
+    while ((RCC(4)&12u)!=(sw<<2)) {}
+    if (target==&battery_clock) {
+        RCC(0)&=~BIT(24);
+        while (RCC(0)&BIT(25)) {}
+        RCC(4)&=~(3u<<14); /* ADC /2 only after SYSCLK is down to 12 MHz. */
+        FLASH_ACR=BIT(4);
+    }
+    RCC(0)&=~BIT(0); /* HSI automatically restarts on exit from Stop. */
+    plan=target;
+    SYSTICK(4)=plan->mhz*1000u-1;
+    SYSTICK(8)=0;
+    SYSTICK(0)=7;
+}
+
+static void clocks(void) {
+    RCC(0) |= BIT(16);
+    while (!(RCC(0)&BIT(17))) {}
+    prepare_pll();
+    REG(0xe000ed20u) |= 0xe0000000u;
+    select_sysclk(&full_speed);
+    RCC(0x18) = BIT(0)|BIT(2)|BIT(3)|BIT(4)|BIT(11)|BIT(12)|BIT(14);
+    RCC(0x1c) = BIT(0)|BIT(27)|BIT(28);
     REG(0xe000edfc) |= BIT(24);
     REG(0xe0001000) |= 1;
     /* Disable JTAG, retain SWD, remap TIM2_CH1 to PA15 (partial remap 1). */
     REG(0x40010004u) = (2u<<24)|BIT(8);
-    SYSTICK(4)=71999;
-    SYSTICK(8)=0;
-    REG(0xe000ed20u) |= 0xe0000000u;
-    SYSTICK(0)=7;
 }
 
 static void rtc_sync(void) {
@@ -120,10 +165,46 @@ static void store_preferences(void) {
     uint16_t word=preference_word(brightness,zone_hours);
     BKP_SETTINGS=word;
     BKP_CHECK=(uint16_t)~word;
+#ifdef USER_AUTO_OFF
+    /* DR4..7 are separate from the existing time, brightness and zone. */
+    uint16_t calc=timeout_word(auto_off.calc), clock=timeout_word(auto_off.clock);
+    BKP_CALC_OFF=calc;
+    BKP_CALC_CHECK=(uint16_t)~calc;
+    BKP_CLOCK_OFF=clock;
+    BKP_CLOCK_CHECK=(uint16_t)~clock;
+#endif
 }
+#ifdef FLASH_PREFS
+#include "preference_flash.h"
+static bool key_sound;
+static void beep(unsigned duration);
+static void apply_values(pref_values_t v) {
+    brightness=v.level;
+    zone_hours=v.zone;
+    auto_off=v.timers;
+    key_sound=v.sound;
+    store_preferences(); /* Mirror DR2..7 for older firmware. */
+}
+static bool save_values(unsigned level,int zone,auto_off_t timers,bool sound) {
+    pref_values_t v={level,zone,timers,sound};
+    if (!pref_save(PREF_FLASH,v)) return false;
+    apply_values(v);
+    return true;
+}
+#endif
 static void rtc_start(void) {
     PWR |= BIT(8);
     decode_preferences(BKP_SETTINGS,BKP_CHECK,&brightness,&zone_hours);
+#ifdef USER_AUTO_OFF
+    auto_off.calc=timeout_read(BKP_CALC_OFF,BKP_CALC_CHECK);
+    auto_off.clock=timeout_read(BKP_CLOCK_OFF,BKP_CLOCK_CHECK);
+#endif
+#ifdef FLASH_PREFS
+    pref_values_t v;
+    if (pref_latest(PREF_FLASH,&v)!=PREF_SLOTS) apply_values(v);
+    else if (BKP_SETTINGS || BKP_CALC_OFF || BKP_CLOCK_OFF)
+        save_values(brightness,zone_hours,auto_off,false); /* Migrate on first boot. */
+#endif
     RCC(0x20) |= 1;
     uint32_t start=ticks;
     while (!(RCC(0x20)&2)) if (ticks-start>5000) return;
@@ -155,22 +236,15 @@ static void scan_irq(void) {
 static void set_brightness(void) {
     unsigned level=menu.page ? menu.level : brightness;
     if (low_battery && level>25) level=25;
-    TIM1(0x34)=compare(level);
+    TIM1(0x34)=compare(plan,level);
 }
 #include "controls.h"
 
-static void display_on(void) {
-    high(B,0);
-    delay_us(1500);
-    high(A,8); gpio(A,8,2);
-    gpio(A,4,2);
-    gpio(A,5,0xb); gpio(A,7,0xb);
-    /* SPI1, transmit only, 72 MHz / 32, mode 0, MSB first. */
-    SPI(0)=BIT(15)|BIT(14)|BIT(9)|BIT(8)|BIT(6)|(4u<<3)|BIT(2);
-    shift(0xffff);
-    high(A,4); delay_us(1); low(A,4);
-    slot=12;
-    TIM1(0x2c)=PERIOD-1;
+static void spi_start(void) {
+    SPI(0)=BIT(15)|BIT(14)|BIT(9)|BIT(8)|BIT(6)|(plan->spi_br<<3)|BIT(2);
+}
+static void scan_start(void) {
+    TIM1(0x2c)=plan->slot_ticks-1;
     TIM1(0x18)=0x68;
     set_brightness();
     TIM1(0x20)=1;
@@ -183,11 +257,27 @@ static void display_on(void) {
     gpio(A,8,0xb);
     TIM1(0)=1;
 }
-static void display_off(void) {
+static void scan_pause(void) {
     TIM1(12)=0;
     REG(0xe000e180u)=BIT(25);
     TIM1(0)=0;
     high(A,8); gpio(A,8,2);
+}
+
+static void display_on(void) {
+    high(B,0);
+    delay_us(1500);
+    high(A,8); gpio(A,8,2);
+    gpio(A,4,2);
+    gpio(A,5,0xb); gpio(A,7,0xb);
+    spi_start();
+    shift(0xffff);
+    high(A,4); delay_us(1); low(A,4);
+    slot=12;
+    scan_start();
+}
+static void display_off(void) {
+    scan_pause();
     shift(0xffff);
     high(A,4); delay_us(1); low(A,4);
     SPI(0)=0;
@@ -205,7 +295,7 @@ static void beep(unsigned duration) {
     low(A,15); gpio(A,15,2);
     tone_end=0;
     if (!duration) return;
-    TIM2(0x28)=71;
+    TIM2(0x28)=plan->mhz-1;
     TIM2(0x2c)=249;
     TIM2(0x34)=125;
     TIM2(0x18)=0x68;
@@ -214,10 +304,35 @@ static void beep(unsigned duration) {
     gpio(A,15,0xa);
     TIM2(0)=1;
     tone_end=ticks+duration;
+#ifdef FLASH_PREFS
+    if (!tone_end) tone_end=1; /* Zero is reserved for silence. */
+#endif
+}
+
+/* A change can be requested by S1, ON/C, UART, USB or a wakeup. Keep
+   the LED supply on, with OE high while retiming the two timers. */
+static void change_speed(const clock_plan_t *target) {
+    if (target==&full_speed) prepare_pll();
+    while (!(USART(0)&BIT(6))) {} /* Finish the last UART reply at its old baud. */
+    __asm volatile("cpsid i" ::: "memory");
+    scan_pause();
+    SPI(0)=0;
+    SYSTICK(0)=0;
+    select_sysclk(target);
+    USART(8)=uart_divisor(plan);
+    if (tone_end) {
+        TIM2(0x28)=plan->mhz-1;
+        TIM2(0x14)=1;
+    }
+    spi_start();
+    scan_start();
+    __asm volatile("cpsie i" ::: "memory");
 }
 
 static void adc_init(void) {
-    ADC(8)=BIT(23)|1; /* Internal reference and ADC enabled, ADCCLK=12 MHz. */
+    RCC(0x18)|=BIT(9);
+    (void)RCC(0x18);
+    ADC(8)=BIT(23)|1; /* ADCCLK is 12 MHz at full speed, 6 MHz on HSE. */
     delay_us(20);
     ADC(8)|=BIT(3);
     while (ADC(8)&BIT(3)) {}
@@ -248,7 +363,10 @@ static void battery(void) {
    ADC only after the 47k/47k/100n filter has settled (tau = 2.35 ms). */
 static void sense_off(void) {
     low(B,3);
-    ADC(8)=0;
+    if (RCC(0x18)&BIT(9)) {
+        ADC(8)=0;
+        RCC(0x18)&=~BIT(9);
+    }
     sensing=false;
 }
 static void service_battery(void) {
@@ -314,9 +432,39 @@ static void append_zone(void) {
     append(zone_hours<0 ? "-" : "+");
     number(zone_hours<0 ? -zone_hours : zone_hours,2);
 }
+#ifdef USB_ENUM_TRACE
+static void trace_hex(uint16_t n) {
+    char text[5]={0};
+    for (unsigned i=0;i<4;i++) text[i]="0123456789ABCDEF"[(n>>(12-4*i))&15];
+    append(text);
+}
+#endif
+#ifdef USB_SEGMENT_TRACE
+#include "usb_segment_queries.h"
+#endif
+#ifdef IDLE_MONITOR
+static void command_ok(void) {
+    idle_since=ticks;
+    append("OK");
+}
+static void report_idle(void) {
+    if (!idle_log.valid) { append("NONE"); return; }
+    append(idle_log.clock ? "CLOCK" : "CALC");
+    const unsigned fields[]={idle_log.minutes,idle_log.peak_ms/1000u,
+        idle_log.short_keys,idle_log.keys,idle_log.short_usb,idle_log.switches,
+        idle_log.timed,idle_log.manual};
+    for (unsigned i=0;i<sizeof fields/sizeof fields[0];i++) {
+        append(" "); number(fields[i],1);
+    }
+}
+#else
+#define command_ok() append("OK")
+#endif
 static void command(const char *s) {
     used=0;
+#ifndef IDLE_MONITOR
     idle_since=ticks;
+#endif
     uint32_t t;
     int z;
     if (equal(s,"STATUS")) {
@@ -327,6 +475,59 @@ static void command(const char *s) {
         append(mode.high?" S1=1":" S1=0");
         append(" TZ="); append_zone();
         append(menu.page?" MENU":clock_view?" CLOCK":" CALC");
+#ifdef USER_AUTO_OFF
+    } else if (equal(s,"AUTO_OFF")) {
+        append("CALC="); number(auto_off.calc,1);
+        append(" CLOCK="); number(auto_off.clock,1);
+    } else if (!menu.page && prefix(s,"AUTO_OFF ")) {
+#ifdef FLASH_PREFS
+        auto_off_t timers;
+        if (!parse_auto_off(s+9,&timers) || !save_values(brightness,zone_hours,timers,key_sound)) goto error;
+#else
+        if (!parse_auto_off(s+9,&auto_off)) goto error;
+        store_preferences();
+#endif
+        command_ok();
+#endif
+#ifdef IDLE_MONITOR
+    } else if (equal(s,"IDLE")) {
+        report_idle();
+#endif
+    } else if (equal(s,"POWER")) {
+        append("MHz="); number(plan->mhz,1);
+        append(" BAT_MHz="); number(last_battery_mhz,1);
+        append(" STOP="); number(stop_count,1);
+        append(" EXTI="); number(wake_lines,1);
+    } else if (equal(s,"USB")) {
+        append("VBUS="); number(!read_pin(B,5),1);
+        append(" CONFIG="); number(configured,1);
+        append(" RETRY="); number(usb_link.retries,1);
+#ifdef USB_SEGMENT_TRACE
+#ifdef RAM_EXEC
+    } else if (!ram_transfer.stage && diag_query(s)) {
+#else
+    } else if (diag_query(s)) {
+#endif
+        /* Already formatted. */
+#endif
+    } else if (equal(s,"USBLOG")) {
+        append("TRY="); number(usb_hist.attempts,1);
+        append(" FAIL="); number(usb_hist.failures,1);
+        append(" LAST="); number(usb_hist.last_failed,1);
+        append(" NOW="); number(usb_hist.stage,1);
+        append(" DROP="); number(usb_hist.unplugged,1);
+#ifdef USB_ENUM_TRACE
+    } else if (equal(s,"USBT1") || equal(s,"USBT2") || equal(s,"USBT3")) {
+        const ep0_trace_t *tr=&traces[s[4]-'1'];
+        append("R="); number(tr->resets,1);
+        append(" Q="); number(tr->requests,1);
+        append(" REQ="); trace_hex(tr->request);
+        append(" V="); trace_hex(tr->value);
+        append(" N="); number(tr->wanted,1);
+        append(" TX="); number(tr->acked,1);
+        append(" CFG="); number(tr->config_max,1);
+        append(" F="); trace_hex(tr->flags);
+#endif
     } else if (equal(s,"TIME")) {
         if (!rtc_ok) goto error;
         t=local_seconds();
@@ -335,30 +536,46 @@ static void command(const char *s) {
         append_zone();
     } else if (!menu.page && prefix(s,"TIME ") && rtc_ok && parse_time(s+5,&t)) {
         rtc_set(shifted_time(t,-zone_hours));
-        append("OK");
+        command_ok();
     } else if (!menu.page && prefix(s,"TZ ") && parse_zone(s+3,&z)) {
+#ifdef FLASH_PREFS
+        if (!save_values(brightness,z,auto_off,key_sound)) goto error;
+#else
         zone_hours=z;
         store_preferences();
-        append("OK");
+#endif
+        command_ok();
     } else if (!menu.page && rtc_ok && prefix(s,"SYNC ") && parse_sync(s+5,&t,&z)) {
         /* Validate both fields before writing either. */
+#ifdef FLASH_PREFS
+        if (!save_values(brightness,z,auto_off,key_sound)) goto error;
+        rtc_set(shifted_time(t,-zone_hours));
+#else
         zone_hours=z;
         rtc_set(shifted_time(t,-zone_hours));
         store_preferences();
-        append("OK");
+#endif
+        command_ok();
     } else if (menu.waiting && rtc_ok && prefix(s,"PCSYNC ") && parse_sync(s+7,&t,&z)) {
         menu.local=t;
         menu.edited=true;
         menu.zone=z;
         leave_menu(true);
-        append("OK");
+#ifdef FLASH_PREFS
+        if (menu.page) goto error;
+#endif
+        command_ok();
     } else if (!menu.page && prefix(s,"BRIGHT ")) {
         int n=decimal(s+7);
         if (n<0 || n>100) goto error;
+#ifdef FLASH_PREFS
+        if (!save_values(visible_level((unsigned)n),zone_hours,auto_off,key_sound)) goto error;
+#else
         brightness=visible_level((unsigned)n);
         store_preferences();
+#endif
         set_brightness();
-        append("OK");
+        command_ok();
     } else if (equal(s,"HID")) {
         append(keypad_on?"KBD=1":"KBD=0");
         append(configured?" USB=1":" USB=0");
@@ -368,23 +585,37 @@ static void command(const char *s) {
     } else if (!menu.page && equal(s,"HID ON") && configured && !usb_suspended && !enter_loader) {
         keypad_set(true);
         on_since=0;
-        append("OK");
+        command_ok();
     } else if (equal(s,"HID OFF")) {
         menu.keyboard=false;
+#ifdef FLASH_PREFS
+        if (clock_view && configured) clock_pc_handled=true;
+#endif
         keypad_set(false);
-        append("OK");
+        command_ok();
     } else if (!menu.page && equal(s,"CLOCK")) {
         keypad_set(false);
         clock_view=true;
-        append("OK");
+#ifdef FLASH_PREFS
+        clock_pc_handled=false;
+#endif
+        command_ok();
     } else if (!menu.page && equal(s,"CALC") && has_rom) {
         keypad_set(false);
         calc_wake(&cpu);
         clock_view=false;
-        append("OK");
+        command_ok();
+#ifdef FLASH_PREFS
+    } else if (equal(s,"BEEP?")) {
+        append(key_sound ? "ON" : "OFF");
+    } else if (!menu.page && (equal(s,"BEEP ON") || equal(s,"BEEP OFF"))) {
+        if (!save_values(brightness,zone_hours,auto_off,equal(s,"BEEP ON"))) goto error;
+        beep(key_sound ? KEY_TONE_MS : 0);
+        command_ok();
+#endif
     } else if (equal(s,"BEEP")) {
         beep(100);
-        append("OK");
+        command_ok();
     } else if (equal(s,"KEYS")) {
         for (unsigned c=0;c<10;c++) response[used++]="0123456789ABCDEF"[key_column(c)];
     } else {
@@ -458,7 +689,9 @@ static void uart_poll(void) {
 }
 
 static void refresh(void) {
+    static uint32_t shown=UINT32_MAX;
     uint8_t fresh[13];
+    if (!clock_view || menu.page || keypad_on) shown=UINT32_MAX;
     if (menu.page) {
         menu_frame(fresh,&menu,seconds(),ticks,rtc_ok);
     } else if (keypad_on) {
@@ -468,17 +701,38 @@ static void refresh(void) {
         if (keyboard_data_acks && !elapsed(ticks,keyboard_last_key,120)) fresh[0]|=0x80;
         fresh[1]=0x39 | ((keyboard_leds&1) ? 0x80 : 0);
     } else if (clock_view) {
-        if (rtc_ok) time_frame(fresh, local_seconds(), LI3301A_GLYPHS);
+        uint32_t local=local_seconds();
+        bool warn=low_battery && (ticks&512);
+        uint32_t key=local|(warn ? BIT(17) : 0);
+        if (shown==key) return;
+        shown=key;
+        if (rtc_ok) time_frame(fresh,local,LI3301A_GLYPHS);
         else memset(fresh,0x40,13);
+        if (warn) fresh[6]=0x40;
     } else memcpy(fresh,cpu.lcd.pos_bytes,13);
-    /* A pulsing minus at the far left indicates low battery in clock view. */
-    if (!menu.page && clock_view && low_battery && (ticks&512)) fresh[6]=0x40;
     __asm volatile("cpsid i" ::: "memory");
     for (unsigned i=0; i<13; ++i) next_frame[i]=fresh[i];
     __asm volatile("cpsie i" ::: "memory");
 }
 
+/* All columns low gives a single cheap any-key test. Only park after
+   debouncing every release. A press resumes normal 1 ms matrix scans. */
+static bool parked;
+enum { COLUMNS=0xffc0 };
 static void scan_keys(void) {
+    bool idle=plan==&battery_clock;
+#ifdef IDLE_MONITOR
+    idle_log.pending_key=false;
+#endif
+    if (parked) {
+        if (idle && (REG(A+8)&15)==15) {
+            key_timers();
+            return;
+        }
+        REG(B+16)=COLUMNS;
+        parked=false;
+        delay_us(4);
+    }
     for (int col=0;col<10;col++) {
         low(B,6+col);
         delay_us(4);
@@ -487,17 +741,46 @@ static void scan_keys(void) {
         for (int row=0;row<4;row++) {
             unsigned k=row*10+col;
             bool pressed=rows&BIT(row);
-            if (pressed==down[k]) { debounce[k]=0; continue; }
-            if (++debounce[k]<8) continue;
-            debounce[k]=0;
-            down[k]=pressed;
-            key_event(LI3301A_KEYMAP[k].id,pressed);
+#ifdef KEEP_WAKE_RESULT
+            if (wake_contact(k,pressed)) {
+                idle=false; /* Keep sampling through a debounced release. */
+                idle_since=ticks;
+                continue;
+            }
+#endif
+#ifdef IDLE_MONITOR
+            if (pressed || down[k] || debounce[k])
+                idle_contact(&idle_log,pressed,down[k],debounce[k],DEBOUNCE_SAMPLES,
+                             usb_link.phase!=USB_OFF,ticks,&idle_since);
+#endif
+            if (pressed || down[k]) {
+                idle=false;
+#ifdef CALC_DYNAMIC_CLOCK
+                /* Boost on the first raw contact, through release debounce.
+                   The ROM still sees only the normal debounced key events. */
+                calc_activity(&calc_power,ticks);
+#if defined(USER_AUTO_OFF) && !defined(IDLE_MONITOR)
+                idle_since=ticks;
+#endif
+#endif
+            }
+            debounce_key(down,debounce,k,pressed);
         }
+    }
+    if (idle) {
+        REG(B+16)=(uint32_t)COLUMNS<<16;
+        parked=true;
     }
     key_timers();
 }
 
-static void io_init(void) {
+static void io_init(bool keep_calc) {
+#ifdef CALC_DYNAMIC_CLOCK
+    if (!keep_calc) calc_activity(&calc_power,ticks);
+#else
+    (void)keep_calc;
+#endif
+    usb_link=(usb_attach_t){0};
     gpio(0x40011000u,13,0); /* unused PC13 */
     low(B,0); gpio(B,0,2);
     low(B,3); gpio(B,3,2);  /* PB3 was JTDO until SWD-only remap */
@@ -505,38 +788,82 @@ static void io_init(void) {
     sense_start=ticks-SENSE_INTERVAL_MS;
     gpio(B,1,0);
     gpio(B,5,4);
+    parked=false;
     for (int i=6;i<16;i++) { high(B,i); gpio(B,i,6); }
     for (int i=0;i<4;i++) { high(A,i); gpio(A,i,8); }
-    gpio(A,6,4);
+    gpio(A,6,0);
     gpio(A,9,0xb);
     high(A,10); gpio(A,10,8);
-    gpio(A,11,4); gpio(A,12,4);
+    gpio(A,11,0); gpio(A,12,0);
     beep(0);
     uart_read=uart_end=uart_write=0;
     uart_drop=false;
-    USART(8)=625;
+    USART(8)=uart_divisor(plan);
     USART(12)=BIT(13)|BIT(5)|BIT(3)|BIT(2);
     REG(0xe000e284u)=BIT(USART1_IRQ-32);
     REG(0xe000e104u)=BIT(USART1_IRQ-32);
     delay_us(1000);
     display_on();
-    usb_connect(!read_pin(B,5));
 }
 
-static void stop(void) {
+#ifdef VERIFY_ON_WAKE
+/* Called with IRQs masked. Keep them masked until all EXTI sources have
+   been disarmed and a real wake source has been confirmed. */
+static uint32_t stop_once(bool had_usb,bool mode_high,bool wait_edge) {
+    const uint32_t wake=BIT(0)|BIT(4)|BIT(5);
+    const uint32_t irqs=BIT(6)|BIT(10)|BIT(23);
+    SYSTICK(0)=0;
+    REG(0xe000ed04u)=BIT(25);
+    PWR=(PWR&~BIT(1))|BIT(0)|BIT(2);
+    REG(0x4001000cu)=BIT(4)|BIT(0); /* EXTI4/5 on PB4/5, EXTI0 on PA0 */
+    EXTI(8)=BIT(4);
+    EXTI(12)=wake;
+    EXTI(20)=wake;
+    REG(0xe000e280u)=irqs;
+    EXTI(0)=wake;
+    REG(0xe000e100u)=irqs;
+    SCB_SCR=BIT(2);
+    if ((wait_edge || read_pin(A,0)) && read_pin(B,4)==mode_high &&
+        (had_usb || read_pin(B,5)))
+        __asm volatile("dsb; wfi; isb" ::: "memory");
+    SCB_SCR=0;
+    uint32_t pending=EXTI(20)&wake;
+    if (!(RCC(4)&12u)) {
+        ++stop_count;
+        wake_lines=pending;
+    }
+    EXTI(0)=0;
+    EXTI(20)=wake;
+    REG(0xe000e180u)=irqs;
+    REG(0xe000e280u)=irqs;
+    /* Restore the cycle counter time base before sampling the matrix. */
+    clocks();
+    return pending;
+}
+#include "wake_matrix.h"
+#endif
+
+static void stop(bool calc_timeout) {
     /* EXTI0 on PA0 (K37, only COL10 held low), EXTI4 on S1, EXTI5 on VBUS_N.
        Use Stop, not Standby: keep SRAM, GPIO levels and RTC backup power. */
     beep(0);
-    usb_connect(false);
+    bool had_usb=!read_pin(B,5);
+    if (attached) usb_connect(false);
+    else gpio(A,6,0);
     display_off();
     sense_off();
     REG(0xe000e184u)=BIT(USART1_IRQ-32);
     USART(12)=0;
     gpio(A,9,0);
     gpio(A,10,0);
-    /* The USB transceiver is off. Disable floating digital inputs in Stop. */
-    gpio(A,6,0); gpio(A,11,0); gpio(A,12,0);
-    for (int i=6;i<15;i++) high(B,i);
+#ifdef VERIFY_ON_WAKE
+    __asm volatile("cpsid i" ::: "memory");
+    bool on_wake=wait_for_wake(had_usb,mode.high);
+#else
+    /* Disable Schmitt inputs on unused rows and released open drains.
+       Keep PA0 pulled up and PB15 low for K37. io_init restores the matrix. */
+    for (unsigned i=1;i<4;i++) gpio(A,i,0);
+    for (unsigned i=6;i<15;i++) gpio(B,i,0);
     low(B,15);
     REG(0x4001000cu)=BIT(4)|BIT(0);
     uint32_t wake=BIT(0)|BIT(4)|BIT(5);
@@ -551,25 +878,40 @@ static void stop(void) {
     REG(0xe000ed04u)=BIT(25);
     PWR=(PWR&~BIT(1))|BIT(0)|BIT(2);
     SCB_SCR=BIT(2);
-    if (read_pin(A,0) && read_pin(B,4)==mode.high) __asm volatile("dsb; wfi; isb" ::: "memory");
+    if (read_pin(A,0) && read_pin(B,4)==mode.high && read_pin(B,5)!=had_usb)
+        __asm volatile("dsb; wfi; isb" ::: "memory");
     SCB_SCR=0;
+#ifdef KEEP_WAKE_RESULT
+    /* Sample before clearing EXTI or releasing COL10. PA0 may have gone
+       low before WFI, or the contact may already be bouncing high. */
+    bool on_wake=(EXTI(20)&BIT(0)) || !read_pin(A,0);
+#endif
+    /* Only a real Stop exit switches SYSCLK back to HSI. */
+    if (!(RCC(4)&12u)) {
+        ++stop_count;
+        wake_lines=EXTI(20)&wake;
+    }
     EXTI(0)=0;
     EXTI(20)=wake;
     REG(0xe000e180u)=BIT(6)|BIT(10)|BIT(23);
     REG(0xe000e280u)=BIT(6)|BIT(10)|BIT(23);
     clocks();
+#endif
     __asm volatile("cpsie i" ::: "memory");
     if (rtc_ok) rtc_sync();
-    io_init();
+    io_init(calc_timeout);
     memset(debounce,0,sizeof debounce);
     memset(down,0,sizeof down);
-    memset(cpu.key_held,0,sizeof cpu.key_held);
+#ifdef KEEP_WAKE_RESULT
+    resume_matrix(calc_timeout,on_wake);
+#endif
+    if (!calc_timeout) memset(cpu.key_held,0,sizeof cpu.key_held);
     memset(fill,0,sizeof fill);
     idle_since=ticks;
     second_down=false;
     on_since=k1_since=off_pressed=0;
     sleep_requested=false;
-    if (has_rom) calc_wake(&cpu);
+    if (!calc_timeout && has_rom) calc_wake(&cpu);
 }
 
 /* CRC of the repository's documented 4 KiB raw ROM in the last flash pages. */
@@ -577,26 +919,91 @@ static bool check_rom(void) {
     return crc32_bytes(LI3301A_ROM,4096)==0xb88af670u;
 }
 
+#ifdef RAM_EXEC
+/* Called from the foreground only, after the host has ACKed the final IN.
+   Keep the current 72 MHz clock and DWT. The image owns the processor until reset. */
+static void ram_poll(bool vbus) {
+    if (ram_transfer.stage==RAM_IDLE) return;
+    if (!vbus || !configured || usb_suspended || menu.page || sleep_requested ||
+        enter_loader || low_battery || elapsed(ticks,ram_transfer.since,10000)) {
+        ram_discard();
+        return;
+    }
+    if (ram_transfer.stage!=RAM_PENDING || reply_busy ||
+        !elapsed(ticks,ram_transfer.since,50)) return;
+    if (crc32_bytes(ram_area.image,ram_transfer.size)!=ram_transfer.crc ||
+        !ram_vectors(ram_area.image,ram_transfer.size)) {
+        ram_discard();
+        return;
+    }
+    ram_transfer.stage=RAM_HANDOFF;
+    usb_connect(false);
+    beep(0);
+    display_off();
+    sense_off();
+    __asm volatile("cpsid i" ::: "memory");
+    SYSTICK(0)=0;
+    USART(12)=0;
+    REG(0xe000ed04u)=BIT(25)|BIT(27);
+    for (unsigned i=0;i<2;i++) {
+        REG(0xe000e180u+i*4)=0xffffffffu;
+        REG(0xe000e280u+i*4)=0xffffffffu;
+    }
+    REG(0xe000ed08u)=RAM_BASE;
+    uint32_t entry;
+    memcpy(&entry,ram_area.image+4,4);
+    __asm volatile("dsb; isb; msr msp,%0; bx %1" :: "r"(RAM_STACK),"r"(entry) : "memory");
+    __builtin_unreachable();
+}
+#endif
 extern uint32_t _stack, _init, _data, _edata, _bss, _ebss;
 void reset(void) {
     uint32_t *dst=&_data, *src=&_init;
     while (dst<&_edata) *dst++=*src++;
     for (dst=&_bss; dst<&_ebss; ) *dst++=0;
+#ifdef RAM_EXEC
+    memset(&diag,0,sizeof diag);
+#endif
     clocks();
     rtc_start();
     has_rom=check_rom();
     li3301a_reset_at(&cpu,0,127,15);
-    io_init();
+    io_init(false);
     mode.high=read_pin(B,4);
     clock_view=select_clock(has_rom,mode.high);
     idle_since=ticks;
     uint32_t last=0;
     for (;;) {
-        if (attached==read_pin(B,5)) {
-            usb_connect(!read_pin(B,5));
-            idle_since=ticks;
+        bool vbus=!read_pin(B,5);
+        SEG_LOG(diag_sample(!vbus));
+#ifdef IDLE_MONITOR
+        idle_usb(&idle_log,&usb_link,vbus,ticks,&idle_since);
+#else
+        if (vbus!=(usb_link.phase!=USB_OFF)) idle_since=ticks;
+#endif
+        if (!vbus && usb_link.phase!=USB_OFF) ++usb_hist.unplugged;
+        usb_action_t action=usb_step(&usb_link,ticks,vbus,configured);
+        if (action==USB_DETACH) {
+            if (usb_hist.stage<USB_SEEN_CONFIG) usb_failed_attempt(&usb_hist);
+            usb_connect(false);
+            if (vbus) usb_hold_low();
+        } else if (action==USB_HOLD) usb_hold_low();
+        else if (action==USB_RELEASE) gpio(A,6,0);
+#ifdef CALC_DYNAMIC_CLOCK
+        const clock_plan_t *target=calc_plan(&calc_power,ticks,clock_view,vbus);
+#else
+        const clock_plan_t *target=select_plan(clock_view,vbus);
+#endif
+        if (target!=plan) change_speed(target);
+        if (action==USB_ATTACH) {
+            usb_connect(true);
+            SEG_LOG(diag.since=usb_link.since);
         }
+        if (!vbus) last_battery_mhz=plan->mhz;
         usb_poll();
+#ifdef RAM_EXEC
+        ram_poll(vbus);
+#endif
         firmware_poll();
         uart_poll();
         if (ticks!=last) {
@@ -613,18 +1020,64 @@ void reset(void) {
                 if (!clock_view) calc_wake(&cpu);
                 idle_since=ticks;
             }
+#ifdef FLASH_PREFS
+            bool busy=enter_loader;
+#ifdef RAM_EXEC
+            busy|=ram_transfer.stage!=RAM_IDLE;
+#endif
+            clock_pc_step(clock_view,configured,usb_suspended,menu.page,busy);
+            if (keypad_on) on_since=0; /* ON held across USB configuration. */
+            /* Do not type a key already in its press debounce on connection. */
+            if (!menu.page) {
+                bool pending=false;
+                if (wait_release) for (unsigned i=0;i<40;i++) pending|=debounce[i]!=0;
+                if (!pending) keypad_scan(down);
+            }
+#else
             if (!menu.page) keypad_scan(down);
+#endif
             refresh();
             /* ROM auto-off must not disconnect a USB session. Physical
                OFF still requests Stop, including with a cable attached. */
+            bool calc_timeout=false;
             if (off_pressed && elapsed(ticks,off_pressed,1000)) off_pressed=0;
-            if (!menu.page && !second_down && has_rom && !cpu.run && !clock_view && !keypad_on && (!attached || off_pressed))
+#ifdef USER_AUTO_OFF
+            if (!menu.page && !second_down) {
+                if (has_rom && !cpu.run && !clock_view && !keypad_on) {
+                    if (off_pressed) sleep_requested=true;
+                    else calc_wake(&cpu); /* Only the selected timer may expire. */
+                }
+#ifdef IDLE_MONITOR
+                bool due=idle_due(&idle_log,auto_off,clock_view,vbus,ticks,idle_since,DEBOUNCE_SAMPLES);
+                if (!vbus && !enter_loader && (sleep_requested || due))
+                    idle_count(sleep_requested ? &idle_log.manual : &idle_log.timed);
+                if (due) {
+#else
+                if (idle_timeout(auto_off,clock_view,vbus,ticks,idle_since)) {
+#endif
+#ifdef KEEP_WAKE_RESULT
+                    calc_timeout=!clock_view && !sleep_requested;
+#endif
+                    sleep_requested=true;
+                }
+            }
+#else
+            if (!menu.page && !second_down && has_rom && !cpu.run && !clock_view && !keypad_on && (!vbus || off_pressed))
                 sleep_requested=true;
-            if (!menu.page && !second_down && !attached && ticks-idle_since>120000) sleep_requested=true;
-            if (sleep_requested && !enter_loader) { stop(); continue; }
+            if (!menu.page && !second_down && !vbus && ticks-idle_since>120000) sleep_requested=true;
+#endif
+            if (sleep_requested && !enter_loader) { stop(calc_timeout); continue; }
         }
         if (!menu.page && !second_down && !keypad_on && !clock_view && cpu.run) {
+#ifdef CALC_DYNAMIC_CLOCK
+            /* Scan and refresh stay live. The next pass applies any pending
+               speed change before running another emulated instruction. */
+            if (calc_waiting(&calc_power)) {
+                if (plan==&battery_clock) __asm volatile("wfi");
+            } else if (plan==&full_speed) calc_batch(&calc_power,&cpu,ticks);
+#else
             for (int i=0;i<32 && cpu.run;i++) li3301a_step_autonomous(&cpu);
+#endif
         } else if (!attached) __asm volatile("wfi");
     }
 }

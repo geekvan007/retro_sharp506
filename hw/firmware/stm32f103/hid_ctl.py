@@ -68,12 +68,68 @@ def info(dev):
                 updating=bool(flags & 2))
 
 
+RAM_BASE = 0x20001000
+RAM_BYTES = 14 * 1024
+
+
+def ram_image(raw):
+    """Validate a linked SRAM binary before talking to the board."""
+    image = raw + bytes(-len(raw) % 4)
+    if not 68 <= len(raw) <= RAM_BYTES:
+        raise ValueError("RAM program must fit in 14 KiB")
+    stack, entry = struct.unpack_from("<II", image)
+    if stack != 0x20005000 or not entry & 1 or not RAM_BASE + 64 <= entry < RAM_BASE + len(raw):
+        raise ValueError("Use ram.ld with a Thumb reset vector and MSP at 0x20005000")
+    return image
+
+
+def run_ram(dev, raw):
+    from zlib import crc32
+    image = ram_image(raw)
+    crc = crc32(image)
+    state = info(dev)
+    if state["loader"] or not state["valid"] or tuple(map(int, state["version"].split("."))) < (1, 2, 15):
+        raise ValueError("Connect the Retro 506 application running v1.2.15 or later")
+
+    def request(op, offset, data, expected, flag):
+        result = exchange(dev, struct.pack("<4BI", 0xa5, op, len(data), 0, offset) + data)
+        if (result[:2] != bytes([0x5a, op]) or result[3] or result[32:40] != b"R506HID2"
+                or result[2] or struct.unpack_from("<I", result, 4)[0] != expected
+                or result[20] & 7 != flag):
+            raise IOError(f"RAM command {op} rejected or unexpected reply at {offset}, status {result[2]}")
+
+    request(16, 0, struct.pack("<8sIII", b"R506RAM1", RAM_BASE, len(image), crc), 0, 3)
+    try:
+        for offset in range(0, len(image), 56):
+            block = image[offset:offset + 56]
+            request(17, offset, block, offset + len(block), 3)
+    except (OSError, KeyboardInterrupt):
+        try:
+            request(19, 0, b"", 0, 1)
+        except OSError:
+            pass
+        raise
+    request(18, len(image), struct.pack("<I", crc), len(image), 5)
+    return dict(verified=True, start_requested=True, size=len(image), crc32=f"{crc:08X}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", help="Select a board by its USB serial")
     parser.add_argument("--loader", action="store_true", help="read recovery loader INFO")
+    parser.add_argument("--ram-run", type=argparse.FileType("rb"),
+                        help="Run a trusted local .bin built with ram.ld, disconnecting USB until reset")
     parser.add_argument("words", nargs="*", help="STATUS (default), SNAPSHOT, INFO or a device command")
     args = parser.parse_args()
+    if args.ram_run:
+        if args.loader or args.words:
+            parser.error("--ram-run takes a local image and optional --serial only")
+        with args.ram_run as f:
+            raw = f.read(RAM_BYTES + 1)
+        ram_image(raw)
+        with open_device(args.serial) as dev:
+            print(json.dumps(run_ram(dev, raw), indent=2))
+        return
     text = " ".join(args.words).upper() or ("INFO" if args.loader else "STATUS")
     if args.loader and text != "INFO":
         parser.error("--loader only supports INFO")

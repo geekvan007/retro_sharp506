@@ -1,7 +1,10 @@
 #pragma once
+#ifndef USB_FS_HOST_MODEL
 #define USB_REG(off) (*(volatile uint16_t *)(0x40005c00u + (off)))
-#define EP(n) USB_REG((n) * 4)
 #define PMA(a) (*(volatile uint16_t *)(0x40006000u + 2u * (a)))
+#define USB_EP_WRITE(n, value) (EP(n)=(value))
+#endif
+#define EP(n) USB_REG((n) * 4)
 #define BT(n,off) PMA(8*(n)+(off))
 #define CNTR USB_REG(0x40)
 #define ISTR USB_REG(0x44)
@@ -13,11 +16,11 @@ enum { CTR_RX=0x8000, CTR_TX=0x80, SETUP=0x800, CTR=CTR_RX|CTR_TX,
 /* STAT and DTOG bits toggle on write-one. CTR bits clear on write-zero. */
 static void ep_set(unsigned n, unsigned mask, unsigned value, unsigned clear) {
     unsigned old = EP(n);
-    EP(n) = (old & 0x070f) | (CTR & ~clear) | ((old ^ value) & mask);
+    USB_EP_WRITE(n, (old & 0x070f) | (CTR & ~clear) | ((old ^ value) & mask));
 }
 
 static void usb_ep(unsigned n, unsigned type, unsigned tx, unsigned rx) {
-    EP(n) = type | n;
+    USB_EP_WRITE(n,type | n);
     BT(n,0) = tx;
     BT(n,2) = 0;
     BT(n,4) = rx;

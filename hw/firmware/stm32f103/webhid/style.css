@@ -45,9 +45,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #19
 .actions button{white-space:nowrap}
 #meta{max-width:100%;overflow-wrap:anywhere}
 .controls button{flex:1;padding:7px 0;font-size:13px}
-#keypad{padding:0;border:0;background:none;font-size:13px}
-#keypad:after{display:inline-block;vertical-align:middle;margin-left:7px;margin-top:-2px;width:32px;height:18px;border-radius:18px;content:"";background:radial-gradient(circle at 9px 9px,#fff 6px,transparent 6.5px),#b0b4ab}
-#keypad[aria-checked=true]:after{background:radial-gradient(circle at 23px 9px,#fff 6px,transparent 6.5px),#147256}
+:is(#keypad,#keySound){padding:0;border:0;background:none;font-size:13px}
+:is(#keypad,#keySound):after{display:inline-block;vertical-align:middle;margin-left:7px;margin-top:-2px;width:32px;height:18px;border-radius:18px;content:"";background:radial-gradient(circle at 9px 9px,#fff 6px,transparent 6.5px),#b0b4ab}
+:is(#keypad,#keySound)[aria-checked=true]:after{background:radial-gradient(circle at 23px 9px,#fff 6px,transparent 6.5px),#147256}
 #drop{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;border:1.5px dashed #b5b8ae;min-height:158px;background:#f8f8f3;font-size:16px}
 #drop svg{margin-bottom:6px;color:var(--orange)}
 #drop.hover,#drop:hover:not(:disabled){border-color:#bc491f;background:#fff4e9}
@@ -113,6 +113,8 @@ nav button:disabled{opacity:.55}
 #feedback:not([class]),#feedback[class=""]{color:var(--quiet)}
 .device dl{gap:14px}
 .device .controls{margin-top:auto}
+@media(min-width:801px){.device{align-self:start}}
+@media(min-width:801px) and (min-height:710px){.device{position:sticky;top:16px}}
 .device .dark{margin-top:0}
 #keys{margin-top:22px;margin-bottom:18px}
 #menuWarning{font-size:14px;line-height:1.6;color:#923611}
@@ -127,3 +129,27 @@ nav button:disabled{opacity:.55}
 }
 @media(max-width:440px){.intro span{display:none}nav{gap:26px}.manual label{font-size:14px}.manual button{padding:10px 7px;font-size:13px}}
 @media(max-width:440px){.manual{grid-template-columns:minmax(0,1fr) auto}.manual label{grid-column:1/-1}}
+
+.auto-off{border-top:1px solid var(--edge);padding-top:16px}
+#saveTimers{padding:7px 13px}
+.timer-row{display:grid;grid-template-columns:minmax(85px,1fr) 85px 40px 86px;align-items:center;gap:8px}
+.timer-row input[type=number]{width:100%;min-width:0;border:1px solid #c5c9c1;border-radius:7px;padding:7px 9px;color:inherit;background:#fff;font:16px Consolas,monospace}
+.timer-row input[type=number]:disabled{background:#f8f8f4;color:#757a72}
+.timer-row span{font-size:14px;color:var(--quiet)}
+.timer-row label:last-child{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.timer-row input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:#c74616}
+@media(max-width:480px){
+  footer{gap:10px;flex-wrap:wrap}
+  .timer-row{grid-template-columns:1fr 64px 28px 68px;gap:5px;font-size:14px}
+  .timer-row input[type=number]{padding:7px 5px}
+  .auto-off h2{font-size:17px}
+  #saveTimers{font-size:13px;padding:7px}
+}
+#idlePanel{border-top:1px solid var(--edge);padding-top:16px}
+#idleHint{margin:6px 0 0;color:var(--quiet);font-size:13px}
+#idleStats{margin-top:12px;gap:6px;font-size:13px}
+#idleStats>div{gap:10px}
+#idleStats dd{text-align:right;overflow-wrap:anywhere}
+#ramPanel p,#ramInfo{display:block;font-size:13px;color:var(--quiet);margin:12px 0;overflow-wrap:anywhere}
+#ramPanel button{padding:9px 12px}
+#ramInfo{margin-bottom:0;font-family:Consolas,monospace}

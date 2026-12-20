@@ -3,13 +3,33 @@
 #pragma once
 #include "logic.h"
 
+#ifdef FLASH_PREFS
+enum { KEY_TONE_MS=18 };
+#endif
 enum { ZONE_MIN=-12, ZONE_MAX=14, HOLD_2F_MS=1200, MENU_TIMEOUT=60000 };
-enum { MENU_OFF, MENU_LIGHT, MENU_ZONE, MENU_HOUR, MENU_MINUTE, MENU_SECOND, MENU_SYNC, MENU_KEYPAD };
+enum { MENU_OFF, MENU_LIGHT, MENU_ZONE, MENU_HOUR, MENU_MINUTE, MENU_SECOND, MENU_SYNC,
+#ifdef USER_AUTO_OFF
+#ifdef FLASH_PREFS
+       MENU_BEEP,
+#endif
+       MENU_CALC_OFF, MENU_CLOCK_OFF,
+#endif
+       MENU_KEYPAD };
+#ifdef USER_AUTO_OFF
+#include "auto_off.h"
+#endif
 typedef struct {
     unsigned page, level;
     int zone;
     uint32_t local, sync_since;
     bool edited, waiting, no_pc, keyboard;
+#ifdef FLASH_PREFS
+    bool sound, pc_edited, save_error;
+#endif
+#ifdef USER_AUTO_OFF
+    auto_off_t timeout;
+    uint8_t entered;
+#endif
 } settings_menu_t;
 
 static inline uint32_t shifted_time(uint32_t sec, int hours) {
@@ -51,13 +71,40 @@ static inline void menu_next(settings_menu_t *m, bool reverse) {
     if (reverse) m->page=m->page==MENU_LIGHT ? MENU_KEYPAD : m->page-1;
     else m->page=m->page==MENU_KEYPAD ? MENU_LIGHT : m->page+1;
     m->no_pc=false;
+#ifdef USER_AUTO_OFF
+    m->entered=0;
+#endif
 }
+#ifdef USER_AUTO_OFF
+static inline bool timeout_page(unsigned page) {
+    return page==MENU_CALC_OFF || page==MENU_CLOCK_OFF;
+}
+static inline uint16_t *menu_minutes(settings_menu_t *m) {
+    return m->page==MENU_CLOCK_OFF ? &m->timeout.clock : &m->timeout.calc;
+}
+static inline void timeout_digit(settings_menu_t *m,calc_key_t key) {
+    static const calc_key_t keys[]={KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9};
+    for (unsigned digit=0;digit<10;digit++) if (keys[digit]==key) {
+        uint16_t *v=menu_minutes(m);
+        if (m->entered==3) m->entered=0;
+        *v=(m->entered ? 10u * *v : 0u)+digit;
+        ++m->entered;
+        return;
+    }
+}
+#endif
 static inline uint32_t menu_time(const settings_menu_t *m,uint32_t utc) {
     return m->edited ? m->local : shifted_time(utc,m->zone);
 }
 static inline void menu_adjust(settings_menu_t *m,int delta,uint32_t utc) {
     if (m->page==MENU_LIGHT) {
         m->level=next_level(m->level,delta);
+#ifdef USER_AUTO_OFF
+    } else if (timeout_page(m->page)) {
+        uint16_t *minutes=menu_minutes(m);
+        if ((delta<0 && *minutes) || (delta>0 && *minutes<AUTO_OFF_MAX)) *minutes+=delta;
+        m->entered=0;
+#endif
     } else if (m->page==MENU_ZONE) {
         m->zone+=delta;
         if (m->zone>ZONE_MAX) m->zone=ZONE_MIN;
@@ -76,6 +123,19 @@ static inline void menu_frame(uint8_t out[13],const settings_menu_t *m,
                               uint32_t utc,uint32_t now,bool rtc_ok) {
     memset(out,0,13);
     const uint8_t *digits=LI3301A_GLYPHS;
+#ifdef FLASH_PREFS
+    if (m->save_error) {
+        out[10]=0x79; out[11]=out[0]=0x50; /* Err */
+        return;
+    }
+    if (m->page==MENU_BEEP) {
+        out[7]=0x7c; out[8]=out[9]=0x79; out[10]=0x73; /* bEEP */
+        out[3]=0x3f;
+        if (m->sound) out[4]=0x54;
+        else out[4]=out[5]=0x71;
+        return;
+    }
+#endif
     if (m->page==MENU_LIGHT) {
         out[7]=0x7c; out[8]=0x50; /* br */
         if (m->level==100) out[3]=digits[1];
@@ -87,6 +147,22 @@ static inline void menu_frame(uint8_t out[13],const settings_menu_t *m,
         out[0]=0x3f;
         if (m->keyboard) out[1]=0x54; /* lowercase n on seven segments */
         else out[1]=out[2]=0x71;
+#ifdef USER_AUTO_OFF
+    } else if (timeout_page(m->page)) {
+        bool clock=m->page==MENU_CLOCK_OFF;
+        unsigned n=clock ? m->timeout.clock : m->timeout.calc;
+        /* CALC / CLoC on the first four available digits. */
+        out[7]=out[10]=0x39;
+        out[8]=clock ? 0x38 : 0x77;
+        out[9]=clock ? 0x5c : 0x38;
+        if (!n) {
+            out[3]=0x3f; out[4]=out[5]=0x71;
+        } else {
+            if (n>=100) out[3]=digits[n/100];
+            if (n>=10) out[4]=digits[n/10%10];
+            out[5]=digits[n%10];
+        }
+#endif
     } else if (!rtc_ok) {
         out[7]=0x50; out[8]=0x78; out[9]=0x39; /* rtC -- */
         out[4]=out[5]=0x40;

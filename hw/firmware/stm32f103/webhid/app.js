@@ -39,7 +39,94 @@ function panel(upgrade) {
 }
 $('showSettings').onclick=()=>panel(false);
 $('showUpdate').onclick=()=>panel(true);
+const timerModes=['calc','clock'];
+function timerControls(app) {
+  const supportedTimers=app && session.state.version>=0x01020b;
+  const locked=!supportedTimers || !session.timers || session.menu || busy;
+  $('saveTimers').disabled=locked || !session.timersDirty;
+  for(const mode of timerModes) {
+    const minutes=$(mode+'Minutes'), never=$(mode+'Never');
+    if(!supportedTimers) { minutes.value=''; never.checked=false; }
+    never.disabled=locked;
+    minutes.disabled=locked || never.checked;
+  }
+  $('timersHint').textContent=!app?'Connect a board running v1.2.11 or later.':
+    !supportedTimers?'Install v1.2.11 or later from Firmware to set these timers.':
+    !session.timers?'Waiting for timer settings. Click Refresh to retry.':
+    'Battery only · 1–999 minutes. Never keeps the display on until you press OFF.';
+}
+async function readTimers(c,force) {
+  if (c.state.version<0x01020b || c.menu) return;
+  if (!force && (c.timersDirty || Date.now()-(c.timerRead || 0)<5000)) return;
+  c.timerRead=Date.now();
+  const text=await sendText('AUTO_OFF');
+  if(session!==c) return;
+  const match=/^CALC=(\d{1,3}) CLOCK=(\d{1,3})$/.exec(text);
+  if(!match) {
+    c.timers=null;
+    timerControls(true);
+    throw Error('Could not read auto power off settings. Click Refresh to retry.');
+  }
+  c.timers=match.slice(1).map(Number);
+  if(!c.timersDirty) {
+    timerModes.forEach((mode,i)=>{
+      $(mode+'Never').checked=c.timers[i]===0;
+      $(mode+'Minutes').value=c.timers[i] || '';
+    });
+  }
+  timerControls(true);
+}
+$('autoOff').oninput=e=>{
+  if(!session?.timers || busy || session.menu) return;
+  const mode=timerModes.find(m=>e.target.id===m+'Never');
+  if(mode && !e.target.checked && !$(mode+'Minutes').value)
+    $(mode+'Minutes').value=session.timers[timerModes.indexOf(mode)] || 2;
+  session.timersDirty=true;
+  timerControls(true);
+};
+$('autoOff').onsubmit=e=>{
+  e.preventDefault();
+  if($('saveTimers').disabled) return;
+  const wanted=timerModes.map(mode=>$(mode+'Never').checked?0:$(mode+'Minutes').valueAsNumber);
+  task(async()=>{
+    const c=session;
+    if(wanted.some((n,i)=>!Number.isInteger(n) || (n<1 && !$(timerModes[i]+'Never').checked) || n>999)) throw Error('Enter whole minutes from 1 to 999, or choose Never.');
+    if(!c?.timers || c.menu || await sendText('AUTO_OFF '+wanted.join(' '))!=='OK') throw Error('Close the device menu and try saving again.');
+    if(session!==c) throw Error('Reconnect the board to verify the timers.');
+    c.timersDirty=false;
+    await readTimers(c,true);
+    if(session!==c || wanted.some((n,i)=>c.timers[i]!==n)) throw Error('The saved timers did not match. Refresh the board.');
+    note('Auto power off settings saved and verified.','good');
+  });
+};
+
+function soundControls(app) {
+  const supported=app && session.state.version>=0x01020f;
+  const sound=supported?session.sound:undefined;
+  $('keySound').disabled=busy || sound===undefined || !!session?.menu;
+  $('keySound').textContent=sound===undefined?'—':sound?'ON':'OFF';
+  $('keySound').setAttribute('aria-checked',String(!!sound));
+  $('soundHint').textContent=!supported?'Connect a board running v1.2.15 or later.':
+    sound===undefined?'Waiting for device settings. Click Refresh to retry.':
+    'A short tone plays on each press. Sound, brightness, time zone and timers are saved in Flash.';
+}
+async function readSound(c,force) {
+  if (c.menu || c.state.version<0x01020f || (!force && Date.now()-(c.soundRead||0)<5000)) return;
+  const reply=await sendText('BEEP?');
+  if (session!==c) return;
+  c.soundRead=Date.now();
+  c.sound=reply==='ON'?true:reply==='OFF'?false:undefined;
+  soundControls(true);
+}
+$('keySound').onclick=()=>task(async()=>{
+  const on=!session.sound;
+  await command(on?'BEEP ON':'BEEP OFF');
+  if (session?.sound!==on) throw Error('Could not verify the sound setting. Click Refresh.');
+  note(on?'Key sound enabled and saved.':'Key sound muted and saved.','good');
+});
 function preferenceControls(app) {
+  soundControls(app);
+  timerControls(app);
   const locked=!app || busy || session.menu;
   $('showSettings').disabled=writing || !!session?.state?.loader || !!waiting;
   $('showUpdate').disabled=writing;
@@ -73,6 +160,11 @@ async function readPreferences(r,force) {
     c.zone=Number(offset);
     c.zoneRead=Date.now();
   }
+  if (session!==c) return;
+  if (wasInMenu && !c.menu) c.timersDirty=false;
+  await readTimers(c,force || (wasInMenu && !c.menu));
+  if (session!==c) return;
+  await readSound(c,force || (wasInMenu && !c.menu));
   if (session!==c) return;
   const current=clockText(r[6],r[7],r[8]);
   $('currentTime').textContent=c.rtc?displayTime(current):'HH-MM-SS';
@@ -182,10 +274,62 @@ function progress(n) {
   $('percent').textContent=n+'%';
   $('progress').value=n;
 }
+let ramProgram=null;
+function ramControls(app) {
+  const ready=app && session.state.version>=0x01020f && !session.menu;
+  $('ramSelect').disabled=!ready || busy;
+  $('ramRun').disabled=!ready || busy || !ramProgram;
+  if (!busy && ready && !ramProgram && !$('ramInfo').dataset.status)
+    $('ramInfo').textContent='Choose a local RAM program to check its vectors and CRC32.';
+}
+$('ramSelect').onclick=()=>$('ramFile').click();
+$('ramFile').onchange=e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if (!file) return;
+  task(async()=>{
+    ramProgram=null;
+    $('ramInfo').dataset.status='file';
+    $('ramInfo').textContent='Check that the binary is linked for Retro 506 RAM.';
+    if (file.size>api.ramLimit) throw Error('The RAM program exceeds 14 KiB.');
+    const raw=new Uint8Array(await file.arrayBuffer());
+    const {body,crc}=api.parseRam(raw);
+    ramProgram={raw,name:file.name};
+    progress(0);
+    tell('RAM file ready','Use Run in RAM below to start this program.');
+    $('ramInfo').textContent=file.name+' · '+body.length+' B · CRC32 '+api.hex(crc);
+  });
+};
+$('ramRun').onclick=()=>task(async()=>{
+  const {exchange,state}=session;
+  if (!ramProgram || !confirm('Run '+ramProgram.name+' on this board? Only run trusted code. USB will disconnect and the current calculation will be lost.')) return;
+  const result=$('ramInfo');
+  try {
+    const crc=await api.runRam(exchange,ramProgram.raw,state,(n,size)=>{
+      progress(Math.floor(99*n/size));
+      result.textContent='Transferring '+n+' / '+size+' bytes';
+    });
+    ramProgram=null;
+    progress(100);
+    result.textContent='CRC32 '+api.hex(crc)+' verified. Start requested. Reconnect after reset.';
+    await close();
+    tell('RAM program accepted','USB disconnects when the program starts. Reconnect after the board resets.','good');
+  } catch (e) {
+    progress(0);
+    result.textContent='Start unconfirmed. Check the board before retrying.';
+    throw e;
+  }
+});
 function render() {
   const s=session?.state;
   const app=s && !s.loader;
+  $('idlePanel').hidden=!app || s.version<0x01020e;
+  if ($('idlePanel').hidden) {
+    $('idleStats').hidden=true;
+    $('idleHint').textContent='';
+  }
   preferenceControls(app);
+  ramControls(app);
   $('status').textContent=app?'Connected':s?'Update mode':'Disconnected';
   $('status').className=app?'online':s?'loader':'';
   $('version').textContent=s?.valid?'v'+api.version(s.version):s?'Recovery needed':'—';
@@ -199,7 +343,7 @@ function render() {
   $('run').disabled=busy;
   $('cancel').hidden=!writing;
   $('upgrade').textContent=writing?'Writing…':s?.loader?'Write firmware':'Enter update mode';
-  $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsROM && !$('confirm').checked);
+  $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsSettings && !$('confirm').checked);
   if (!app) {
     showKeypadTest(false);
     $('mode').textContent=s?'LOADER':'USB';
@@ -332,6 +476,41 @@ function showKeypadTest(active) {
   field.parentElement.hidden=!active;
   if (!active) field.value='';
 }
+async function readIdle(conn) {
+  let line='', power='';
+  try {
+    line=await sendText('IDLE');
+    if (conn!==session) return;
+    if (line!=='NONE') power=await sendText('POWER');
+  } catch { /* A missing diagnostic must not block settings or updates. */ }
+  if (conn!==session) return;
+  const valid=/^(CALC|CLOCK) \d{1,3} \d{1,7}( \d{1,5}){6}$/.test(line);
+  $('idleStats').hidden=!valid;
+  if (!valid) {
+    $('idleHint').textContent=line==='NONE'?
+      'No battery data yet. Unplug USB, run on battery, then reconnect.':
+      'Session unavailable. Click Refresh to retry.';
+    return;
+  }
+  const [mode,...fields]=line.split(' ');
+  const [minutes,peak,filtered,keys,usb,changes,auto,manual]=fields.map(Number);
+  $('idleMode').textContent=(mode==='CALC'?'Calculator':'Clock')+' · '+(minutes?minutes+' min':'Never');
+  $('idlePeak').textContent=peak+' s';
+  $('idleStops').textContent=auto+' / '+manual;
+  $('idleKeys').textContent=keys+' / '+filtered;
+  $('idleUsb').textContent=usb;
+  $('idleChanges').textContent=changes;
+  $('idleHint').textContent=!minutes?'Auto power off was disabled in this mode.':
+    auto?'The timer requested sleep. Check Stop exits for hardware activity.':
+    'No automatic sleep request recorded.';
+  const hw=/ STOP=(\d+) EXTI=(\d+)$/.exec(power);
+  $('hwStops').parentElement.hidden=$('hwWake').parentElement.hidden=!hw;
+  if (hw) {
+    $('hwStops').textContent=hw[1];
+    $('hwWake').textContent=hw[2];
+  }
+}
+
 async function snapshot(force=true) {
   const conn=session;
   const view=await conn.device.receiveFeatureReport(0);
@@ -349,6 +528,7 @@ async function snapshot(force=true) {
   $('keypad').textContent=keypad?'ON':'OFF';
   display(r.subarray(19));
   await readPreferences(r,force);
+  if (force && conn===session && conn.state.version>=0x01020e) await readIdle(conn);
   return r[1];
 }
 async function command(text) {
@@ -398,7 +578,8 @@ function selectFile(getFile) {
     $('filename').textContent=file.name || 'retro506.r506';
     $('meta').textContent='v'+api.version(pkg.version)+'  ·  '+pkg.size+' B  ·  '+api.hex(pkg.crc);
     $('drop').classList.add('ready');
-    $('overlap').hidden=!pkg.overlapsROM;
+    $('overlap').hidden=!pkg.overlapsSettings;
+    $('eraseHint').textContent=pkg.overlapsROM?'This image overwrites settings and ROM. I have backups.':'This image overwrites saved settings. I have a backup.';
     if (supported) tell('Package verified',!session?'Connect your device to continue.':session.state.loader?
       'Check the version and click Write firmware. Keep power connected.':'Click Enter update mode to restart as Retro 506 Loader.','good');
   });

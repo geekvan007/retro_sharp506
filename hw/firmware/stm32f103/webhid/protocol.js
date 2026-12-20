@@ -31,7 +31,7 @@ const Retro506 = (() => {
     check(word(body,28)===size && word(body,32)===v && word(body,36)===crc &&
           word(body,40)===0x36303552 &&
           crc32(body.subarray(44),crc32(body.subarray(0,36)))===crc,'Application CRC32 mismatch');
-    return {header,body,version:v,size,crc,overlapsROM:size>limit-4096};
+    return {header,body,version:v,size,crc,overlapsSettings:size>limit-6144,overlapsROM:size>limit-4096};
   }
   async function request(exchange, op, offset=0, payload=new Uint8Array()) {
     const tx = new Uint8Array(64);
@@ -92,6 +92,42 @@ const Retro506 = (() => {
           actual.version===expected.version && actual.crc===expected.crc &&
           actual.size===expected.size,'Device or firmware mismatch after restart');
   }
-  return {info,parse,enter,run,install,verify,hex,version,limit};
+  const ramBase=0x20001000, ramLimit=14*1024;
+  function parseRam(raw) {
+    check(raw.length>=68 && raw.length<=ramLimit,'Choose a RAM binary of 68 bytes to 14 KiB.');
+    const pc=word(raw,4);
+    check(word(raw,0)===0x20005000 && (pc&1) && pc>=ramBase+64 && pc<ramBase+raw.length,
+          'Invalid RAM vectors. Link with ram.ld at 0x20001000.');
+    const body=new Uint8Array((raw.length+3)&~3);
+    body.set(raw);
+    return {body,crc:crc32(body)};
+  }
+  async function runRam(exchange,raw,previous,progress=()=>{}) {
+    const {body,crc}=parseRam(raw);
+    const before=await info(exchange);
+    check(!before.loader && before.valid && !before.reboot && before.version>=0x01020f &&
+          before.uid===previous.uid,'Connect the same board running v1.2.15 or later.');
+    const header=new Uint8Array(20), view=new DataView(header.buffer);
+    header.set(new TextEncoder().encode('R506RAM1'));
+    view.setUint32(8,ramBase,true);
+    view.setUint32(12,body.length,true);
+    view.setUint32(16,crc,true);
+    const ack=(s,n,last=false)=>check(s.uid===before.uid && !s.loader && s.valid &&
+      s.offset===n && s.reboot===last && s.updating!==last,'Unexpected RAM transfer reply.');
+    ack(await request(exchange,16,0,header),0);
+    try {
+      for (let i=0;i<body.length;i+=56) {
+        const part=body.subarray(i,i+56);
+        ack(await request(exchange,17,i,part),i+part.length);
+        progress(i+part.length,body.length);
+      }
+    } catch (e) {
+      try { await request(exchange,19); } catch {}
+      throw e;
+    }
+    ack(await request(exchange,18,body.length,header.subarray(16)),body.length,true);
+    return crc;
+  }
+  return {ramLimit,parseRam,runRam,info,parse,enter,run,install,verify,hex,version,limit};
 })();
 if (typeof module !== 'undefined') module.exports=Retro506;

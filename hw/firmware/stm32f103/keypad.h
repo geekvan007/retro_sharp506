@@ -13,6 +13,24 @@ static void keypad_set(bool enabled) {
     keyboard_dirty=true; /* Release all keys, including on a mode change. */
 }
 
+#ifdef FLASH_PREFS
+/* A user exit lasts until leaving clock mode or starting a new USB session. */
+static bool clock_pc_handled;
+static void clock_pc_step(bool clock,bool ready,bool suspended,bool menu_open,bool loader) {
+    if (!clock || !ready || loader) {
+        clock_pc_handled=false;
+        return;
+    }
+    if (clock_pc_handled || suspended || menu_open) return;
+    clock_pc_handled=true;
+    keypad_set(true);
+}
+static void keypad_suspend(void) {
+    if (keypad_on) clock_pc_handled=false;
+    keypad_set(false);
+}
+#endif
+
 static void keypad_scan(const uint8_t keys[40]) {
     if (!keypad_on) return;
     if (wait_release) {

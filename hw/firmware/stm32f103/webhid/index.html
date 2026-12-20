@@ -38,6 +38,20 @@
           <div><dt>LI3301A ROM</dt><dd id="rom">—</dd></div>
           <div><dt>Numeric keypad</dt><dd><button id="keypad" role="switch" aria-label="USB numeric keypad" aria-checked="false" disabled>—</button></dd></div>
         </dl>
+        <div id="idlePanel" hidden>
+          <h2>Last battery session</h2>
+          <p id="idleHint"></p>
+          <dl id="idleStats" hidden>
+            <div><dt>Mode and timer</dt><dd id="idleMode"></dd></div>
+            <div><dt>Longest idle in mode</dt><dd id="idlePeak"></dd></div>
+            <div><dt>Auto / manual requests</dt><dd id="idleStops"></dd></div>
+            <div><dt>Key presses / filtered pulses</dt><dd id="idleKeys"></dd></div>
+            <div><dt>Brief USB pulses</dt><dd id="idleUsb"></dd></div>
+            <div><dt>Mode changes</dt><dd id="idleChanges"></dd></div>
+            <div hidden><dt>Stop exits since boot</dt><dd id="hwStops"></dd></div>
+            <div hidden><dt>Last EXTI mask</dt><dd id="hwWake"></dd></div>
+          </dl>
+        </div>
         <label class="keypad-test" hidden>Key test
           <input id="keypadTest" type="text" inputmode="decimal" maxlength="64"
                  placeholder="Click and try 123" autocomplete="off" spellcheck="false">
@@ -62,6 +76,11 @@
           <small id="lightHint">Adjust in 5% steps. Release the slider to save.</small>
         </div>
         <div class="settings-block clock-settings">
+          <div class="heading"><h2>Key sound</h2>
+            <button id="keySound" role="switch" aria-label="Key sound" aria-checked="false" disabled>—</button></div>
+          <small id="soundHint">Connect a board running v1.2.15 or later.</small>
+        </div>
+        <div class="settings-block clock-settings">
           <div class="heading"><h2>Device time</h2><span class="mono" id="currentZone">UTC —</span></div>
           <div id="currentTime" aria-label="Current device time">HH-MM-SS</div>
           <div class="pc-line">Computer <span id="pcTime" class="mono"></span></div>
@@ -79,6 +98,25 @@
           </div>
           <small>Sync sets the time and time zone. Changing just the zone converts the displayed time.</small>
         </div>
+        <form class="settings-block auto-off" id="autoOff">
+          <div class="heading">
+            <h2>Auto power off</h2>
+            <button type="submit" id="saveTimers" disabled>Save timers</button>
+          </div>
+          <div class="timer-row">
+            <label for="calcMinutes">Calculator</label>
+            <input id="calcMinutes" type="number" inputmode="numeric" min="1" max="999" step="1" required disabled aria-label="Calculator idle minutes">
+            <span>min</span>
+            <label><input id="calcNever" type="checkbox" disabled> Never</label>
+          </div>
+          <div class="timer-row">
+            <label for="clockMinutes">Clock</label>
+            <input id="clockMinutes" type="number" inputmode="numeric" min="1" max="999" step="1" required disabled aria-label="Clock idle minutes">
+            <span>min</span>
+            <label><input id="clockNever" type="checkbox" disabled> Never</label>
+          </div>
+          <small id="timersHint">Connect a board running v1.2.11 or later.</small>
+        </form>
         <p id="feedback" role="status">Connect Retro 506 to view and change settings.</p>
       </section>
       <section class="update" id="updater" hidden>
@@ -95,12 +133,19 @@
           <progress id="progress" max="100" value="0" aria-label="Firmware write progress"></progress>
           <p id="message" role="status">Connect the USB cable and select Retro 506. For recovery, select Retro 506 Loader.</p>
         </div>
-        <label id="overlap" hidden><input type="checkbox" id="confirm"> This application will overwrite the ROM area. I have backed up my ROM.</label>
+        <label id="overlap" hidden><input type="checkbox" id="confirm"> <span id="eraseHint"></span></label>
         <div class="actions">
           <button id="upgrade" class="accent" disabled>Enter update mode</button>
           <button id="run" hidden>Run app</button>
           <button id="cancel" hidden>Stop writing</button>
         </div>
+        <details id="ramPanel">
+          <summary>Run a program in RAM</summary>
+          <p>Use a trusted .bin linked at 0x20001000, up to 14 KiB. The program takes control of the board and can change Flash. Reset to return to the installed firmware.</p>
+          <div class="choices"><button id="ramSelect" disabled>Choose .bin</button><button id="ramRun" class="dark" disabled>Run in RAM</button></div>
+          <input type="file" accept=".bin" id="ramFile" hidden>
+          <output id="ramInfo" role="status">Connect a board running v1.2.15 or later.</output>
+        </details>
       </section>
     </div>
     <p id="upgradeNote" class="note" hidden>Use trusted firmware only. Keep power connected while the loader replaces the application. Standard packages preserve the ROM on the board.</p>
@@ -108,10 +153,13 @@
       <summary>Key guide · Hold 2F for 1.2 seconds to open settings</summary>
       <ol>
         <li>Tap 2F or × to move forward, or ÷ to go back. Press + or − to adjust a value. Hold either key to repeat.</li>
-        <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC), key sound (bEEP on v1.2.15+), auto power off (v1.2.11 or later) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>From br, press ÷ four times to reach bEEP on v1.2.15 or later. Press + to preview and enable, − to mute and = to save.</li>
+        <li>From br, press ÷ twice for the clock timer (CLoC) or three times for the calculator timer (CALC). Enter 1–999 minutes or 0 for OFF. Both default to 2 minutes. These timers run only on battery.</li>
+        <li>On v1.2.12 or later, press ON/C once after a calculator timeout to continue where you left off. Release it and press it again to clear.</li>
         <li>Press = to save and exit. Press ON/C or CE to cancel, or wait 60 seconds. Brightness starts at 5% and changes in 5% steps.</li>
         <li>Keep this page connected and press = on SYnC. The device uses the computer time and whole-hour UTC offset. For fractional offsets it keeps its own zone. If you see no PC, reconnect and retry. Sync again after a daylight saving change.</li>
-        <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. The display reads PC when active. Press ON/C to exit. The keypad starts off after each restart. Clock sync and updates work with it off.</li>
+        <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. The display reads PC when active. Press ON/C to exit. On v1.2.15 or later, clock mode enables PC when a USB host configures the device. ON/C exits until you reconnect or return to clock mode. Clock sync and updates work with it off.</li>
         <li>Click Key test or open a text editor and press 123 on the device. The dot beside P flashes when the USB host acknowledges a key report. A steady dot beside C means the host reports Num Lock on.</li>
         <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
       </ol>
@@ -126,6 +174,6 @@
       </ol>
     </details>
   </main>
-  <footer><span>STM32F103C8</span><span>3 KiB Loader &nbsp; / &nbsp; 61 KiB application</span></footer>
+  <footer><span>STM32F103C8</span><span>3 KiB loader &nbsp; / &nbsp; 64 KiB Flash</span></footer>
 </body>
 </html>

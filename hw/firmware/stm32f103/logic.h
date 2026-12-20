@@ -20,8 +20,21 @@ static inline uint32_t led_word(uint8_t pos, uint8_t glyph) {
     return ((uint32_t)glyph << 16) | (0xffffu ^ (1u << pos));
 }
 
-/* PWM1 on PA8. High disables the outputs while STCP is pulsed. */
-enum { PERIOD=7200, GUARD=720, BRIGHT_MIN=5, BRIGHT_MAX=100, BRIGHT_STEP=5 };
+/* Both timers and PCLK2 track SYSCLK. The 12 MHz plan is battery only.
+   SPI1 baud rate is PCLK2 / 2^(BR+1). */
+typedef struct {
+    unsigned mhz, slot_ticks, spi_br;
+} clock_plan_t;
+static const clock_plan_t full_speed = {72, 72*100, 4};
+static const clock_plan_t battery_clock = {12, 12*300, 2};
+static inline const clock_plan_t *select_plan(bool allow_slow, bool vbus) {
+    return allow_slow && !vbus ? &battery_clock : &full_speed;
+}
+static inline unsigned uart_divisor(const clock_plan_t *plan) {
+    return (plan->mhz*1000000u + 57600u)/115200u;
+}
+
+enum { BRIGHT_MIN=5, BRIGHT_MAX=100, BRIGHT_STEP=5 };
 
 static inline unsigned visible_level(unsigned n) {
     return n<BRIGHT_MIN ? BRIGHT_MIN : n>BRIGHT_MAX ? BRIGHT_MAX : n;
@@ -35,8 +48,10 @@ static inline unsigned next_level(unsigned n,int direction) {
     return visible_level(steps*BRIGHT_STEP);
 }
 
-static inline unsigned compare(unsigned percent) {
-    return PERIOD - ((PERIOD - GUARD) * visible_level(percent) / 100);
+/* PWM1 on PA8. Reserve 10% for blanking at either scan rate. */
+static inline unsigned compare(const clock_plan_t *plan, unsigned percent) {
+    unsigned period=plan->slot_ticks;
+    return period - ((period - period/10) * visible_level(percent) / 100);
 }
 
 static inline bool parse_time(const char *s, uint32_t *seconds) {

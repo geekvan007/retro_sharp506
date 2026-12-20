@@ -28,7 +28,7 @@ This produces `build/calculator.bin`. The repository excludes the ROM. The build
 | `build/boot.bin` | Standalone HID loader |
 | `build/retro506.r506` | Application update for WebHID. Both builds generate the same package with the same source and toolchain. |
 
-Use `--version 1.2.3` to specify the version. The build extracts the embedded parts of the [simulator core](../../../simulator/li3301a_core.h) into a temporary header. It removes desktop file loading and the trace buffer from that copy. Keep the extraction logic in [build.py](build.py) in sync with changes to the core's functions and data structures.
+The default version is 1.2.6. Use `--version` to override it. The build extracts the embedded parts of the [simulator core](../../../simulator/li3301a_core.h) into a temporary header. It removes desktop file loading and the trace buffer from that copy. Keep the extraction logic in [build.py](build.py) in sync with changes to the core's functions and data structures.
 
 ## First installation
 
@@ -44,10 +44,11 @@ Run `python serve_webhid.py` and open [the local control page](http://127.0.0.1:
 
 - **Brightness** has 20 levels from 5% to 100% in 5% steps, both on the device and on the page. Release the slider to save.
 - **Device time** uses `HH-MM-SS` on the page and on the display. Both separators stay lit while you edit the time. For a manual change, choose the UTC offset and click **Set zone** before entering local time and clicking **Set time**.
+- **Auto power off** (v1.2.11 and later) lets you choose 1–999 minutes or **Never** independently for Calculator and Clock. Click **Save timers** to store and verify both. Leaving the board menu refreshes the page with the saved settings.
 - **Time zone** accepts whole hours from UTC−12 to UTC+14. Changing the zone alone converts the displayed time and wraps across midnight. The RTC keeps UTC. The menu, serial port and HID snapshot report local time. When upgrading from firmware without zone support, the device starts at UTC+00 and preserves the displayed time.
 - **Sync with computer** sets the time and whole-hour offset. If the computer uses a fractional offset, the page keeps the device zone, converts the time to that zone and shows a notice. The device uses a fixed offset. Sync again after daylight saving changes.
 
-Backup registers DR2 and DR3 retain brightness and time zone through resets and normal HID updates while the battery supplies power. After complete power loss, brightness returns to 75%, the zone returns to UTC+00 and the clock needs to be set again.
+On v1.2.15, brightness, UTC offset, key sound and both timers survive power loss in Flash. The RTC still needs backup power. Versions up to v1.2.14 use backup registers DR2–DR3 for brightness and zone. From v1.2.11, DR4–DR7 hold the timers. v1.2.15 mirrors those registers for downgrade compatibility. Without a saved value the defaults are 75% brightness, UTC+00, two minutes per mode and muted keys.
 
 ### On-device menu
 
@@ -60,8 +61,11 @@ Tap **2F** or **×** to move forward and **÷** to go back. Press **+** or **−
 | `br` | Preview brightness in 5% steps. If the previous value falls between steps, the first press moves to the next step in that direction. Low battery limits actual brightness to 25%. |
 | `UtC` | Change the offset by one hour per step. Negative offsets show a minus sign. |
 | Hours, minutes, seconds | Each page blinks the selected pair of digits. Each field wraps independently. Press **=** to write the edited time to the RTC. |
-| `SYnC` | Keep the WebHID page connected and press **=**. A successful sync also saves brightness and keypad settings, then exits. If no reply arrives in about six seconds, `no PC` appears. Retry or move to another item. |
-| `PC ON` / `PC OFF` | Press **÷** from `br` to jump here. Press **+** for ON or **−** for OFF and **=** to confirm. The seven-segment display renders ON as `On`. The keypad defaults to OFF after reset. Clock sync, WebHID controls and updates remain available. |
+| `SYnC` | Keep the WebHID page connected and press **=**. A successful sync also saves pending brightness, timer and keypad changes, then exits. If no reply arrives in about six seconds, `no PC` appears. Retry or move to another item. |
+| `CALC` | Calculator auto-off in minutes (v1.2.11+). Press **÷** three times from `br`. Enter 1–999 with the number keys, or **0** for OFF. You can also use **+** and **−**. |
+| `CLoC` | Clock auto-off in minutes (v1.2.11+). Press **÷** twice from `br`. Use the same controls as for `CALC`. Press **=** to save both. |
+| `bEEP` | v1.2.15+. Press **÷** four times from `br`, then **+** for ON or **−** for OFF and **=** to save. |
+| `PC ON` / `PC OFF` | Press **÷** from `br` to jump here. Press **+** for ON or **−** for OFF and **=** to confirm. The seven-segment display renders ON as `On`. On v1.2.15 the keypad activates automatically in clock mode after USB configuration. Clock sync, WebHID controls and updates remain available. |
 
 In calculator mode, tapping and releasing 2F invokes the ROM's second function. Press EXP next to display π. A long press opens the menu without sending 2F to the ROM. Clock and keypad modes recognize only a long press.
 
@@ -82,8 +86,9 @@ Start `python serve_webhid.py` in this directory. Use `--port 8766` to choose a 
 | Address range | Size | Purpose |
 |---|---:|---|
 | `0x08000000–0x08000BFF` | 3 KiB | Resident HID loader, installed or replaced via SWD |
-| `0x08000C00–0x0800FFFF` | 61 KiB | Contiguous application area, with no extra settings page or backup slot |
-| `0x0800F000–0x0800FFFF` | 4 KiB | Last four pages of the application area. The calculator reserves these for the LI3301A ROM, leaving 57 KiB for code and data. |
+| `0x08000C00–0x0800E7FF` | 55 KiB | Standard application from v1.2.15 |
+| `0x0800E800–0x0800EFFF` | 2 KiB | Two rotating settings pages from v1.2.15 |
+| `0x0800F000–0x0800FFFF` | 4 KiB | LI3301A ROM. Through v1.2.14 the standard application may use 57 KiB before this region. |
 
 A custom application can use all 61 KiB. Link it at `0x08000C00` with an 8-byte-aligned initial MSP within the 20 KiB SRAM or at its upper boundary. Point the reset vector to Thumb code inside the application. Leave vector table words 7 through 10 (zero-based) at zero or all ones. Package the binary with
 
@@ -91,14 +96,14 @@ A custom application can use all 61 KiB. Link it at `0x08000C00` with an 8-byte-
 python build.py --pack app.bin --version 2.0.0 --out build/custom
 ```
 
-A package larger than 57 KiB of application data overlaps the ROM. The page requests confirmation before writing it. If a custom application omits the control protocol, verify its startup separately and use CE to return to the loader.
+A custom package larger than 55 KiB overlaps the settings pages. Above 57 KiB it also overlaps the ROM. The page requests confirmation before writing it. If a custom application omits the control protocol, verify its startup separately and use CE to return to the loader.
 
 ### Update protocol
 
 The application and loader expose a vendor HID collection on usage page `0xFF00`, usage 1. IN and OUT reports are 64 bytes each without a report ID. The browser calls `sendReport(0, bytes)` and waits for `inputreport` before issuing another request. All multibyte integers are little-endian.
 
 - **Request.** The eight-byte header contains `0xA5`, the opcode, payload length, a zero byte and a 32-bit relative offset. Up to 56 data bytes follow.
-- **Opcodes.** 1 queries the device, 2 starts an update, 3 writes data, 4 commits, 5 cancels, 6 enters the loader and 7 starts a valid application. Opcode 6 carries the ASCII string `R506HID2`. The application sets the first SRAM word and requests a software reset to enter the independent loader. Only the loader accepts flash writes.
+- **Opcodes.** 1 queries the device, 2 starts an update, 3 writes data, 4 commits, 5 cancels, 6 enters the loader and 7 starts a valid application. Opcode 6 carries the ASCII string `R506HID2`. The application sets the first SRAM word and requests a software reset to enter the independent loader. Only the loader accepts application image writes.
 - **Package.** The first 28 bytes of the `.r506` file form the start payload. They contain the eight-byte `R506HID2` identifier, base address, size, version, image CRC32 and CRC32 of the first 24 header bytes. The application follows.
 - **Write and commit.** Use four-byte-aligned offsets and lengths. Each block must stay within a single 1 KiB page. The first block must contain at least 44 bytes. Check the acknowledged offset after each write. The four reserved vector words store size, version, CRC32 and the `R506` marker. The image CRC32 skips bytes 36 through 43, which contain the CRC and marker. The loader writes the marker last.
 - **Reply.** The first byte is `0x5A`, followed by the opcode, status (zero for success), loader flag, next offset, version, CRC32, size, flags, base and capacity. Offset 32 holds the eight-byte protocol identifier. Offset 40 holds the 12-byte MCU ID. See [protocol.js](webhid/protocol.js) and [image.h](image.h) for validation details.
@@ -109,12 +114,12 @@ The application exposes CDC on interfaces 0 and 1, a standard keyboard on interf
 
 ### Using the keypad
 
-The keypad starts off after every reset. Use the **Numeric keypad** switch on the page, the `PC` menu, or the `HID ON` command over USB or serial. In clock mode with USB connected, you can also hold K1 for about 1.2 seconds. Release all keys to begin typing. The display shows `PC` and local calculation pauses.
+From v1.2.15, entering clock mode with a configured USB host activates the keypad. A charge-only connection leaves the clock visible. Calculator mode stays local by default. For manual control use the **Numeric keypad** switch on the page, the `PC` menu, or the `HID ON` command over USB or serial. In clock mode with USB connected, you can also hold K1 for about 1.2 seconds. Release all keys to begin typing. The display shows `PC` and local calculation pauses.
 
 - The dot beside **P** flashes for 120 ms when the USB host acknowledges a changed report containing a valid key. The dot beside **C** stays on when the host reports Num Lock enabled.
 - With Num Lock on, digits and the decimal point use keypad codes. With Num Lock off or unknown, they use the main keyboard digit and period codes to avoid navigation and Delete. An LED change during a held key does not repeat the digit. Only an explicit K2 press toggles Num Lock.
 - The four arithmetic operators use keypad codes. **=** sends keypad Enter and **CE** sends Backspace.
-- Press **ON/C** or send `HID OFF` to exit. Changing S1, selecting clock or calculator mode, USB suspend, unplugging USB and resetting the board also disable the keypad.
+- Press **ON/C** or send `HID OFF` to exit. A manual exit lasts until clock mode is selected again or USB reconfigures. Switching to calculator mode or unplugging USB releases the keyboard. USB suspend releases all keys. Resume restores automatic PC mode if it was active.
 
 To test input, click **Key test** or focus a text editor and press `123.45` on the board. The test field displays characters delivered by the operating system, including input from other keyboards. It clears when you leave keypad mode or disconnect the page.
 
@@ -152,7 +157,109 @@ S1.2 connects to PB4. Moving S1 toward pin 1 grounds the input and selects calcu
 
 With a valid ROM, hold ON/C for about one second or send `CLOCK` or `CALC` for a temporary change. Moving S1 overrides that selection. ON/C may clear the current entry, so use S1 to switch without pressing ON/C. Without a ROM, holding ON/C cycles brightness in 5% steps.
 
-OFF puts the board into Stop mode. With USB unplugged, the board also sleeps after about 120 seconds of inactivity. Stop mode retains SRAM and the RTC and turns off display power. Press ON/C, move S1 or connect USB to wake the board. Pressing OFF with USB attached disconnects the data interface until wake. The calculator ROM's own display timeout leaves USB active. Press ON/C or send `CALC` to wake the calculator. S1 leaves the battery connected. Removing the battery or tripping its protection circuit can reset the clock.
+OFF puts the board into Stop mode. With USB unplugged, the board also sleeps after 2 minutes of inactivity by default. Firmware v1.2.11 adds a separate setting for each mode. Stop mode retains SRAM and the RTC and turns off display power. Press ON/C, move S1 or connect USB to wake the board. Pressing OFF with USB attached disconnects the data interface until wake. On older firmware the calculator ROM can turn off the display while USB stays active. Press ON/C or send `CALC` to wake the calculator. S1 leaves the battery connected. Removing the battery or tripping its protection circuit can reset the clock.
+
+### USB transition checks for v1.2.6
+
+The host test in `test_ep0.c` exercises the application control endpoint with emulated registers, packet memory and host tokens. It covers address acknowledgement, descriptor truncation and multi-packet reads, string descriptors, stall recovery, paired RX/TX events, a bus reset during a transfer and configuration. It does not simulate physical signaling, Windows enumeration or a hub.
+
+The loader and application have different product IDs. After starting with VBUS present, the application holds PA6 low through the 1.5 kΩ R9 for 1.5 seconds before resetting the USB peripheral and advertising full speed. PA11 and PA12 are never driven as GPIO outputs. The firmware releases PA6 on VBUS loss and before Stop. If the host does not configure the device within 8 seconds, the application tries twice more with a 3-second disconnect before each attempt. Once configured it leaves the connection alone. Entering the loader from the application still has a 450 ms disconnect.
+
+The loader verifies Flash before acknowledging commit. Check application mode, MCU UID, version, length and CRC32 again after USB returns. `USB` reports per-attachment retries. `USBLOG` keeps the number of attempts, failures and observed VBUS drops in RAM across cable replug until reset. The LAST field shows the furthest stage of the last failed attempt. Ignore LAST when FAIL is zero. NOW indicates the furthest stage of this attempt.
+
+| Stage | Event seen |
+|---|---|
+| 0 | No USB bus reset seen |
+| 1 | USB bus reset |
+| 2 | Control SETUP received |
+| 3 | USB address applied |
+| 4 | Host selected the configuration |
+
+### Settings and key sound v1.2.15
+
+Build with `python build.py --version 1.2.15 --test`. The output directory is `build/power-1215`. Use the .r506 file for updates. A full SWD image can replace the settings pages, bootloader and ROM.
+
+On first boot, the application imports valid backup settings from older versions. Brightness, UTC offset, both auto-off timers and key sound are stored together. Changed values append a 16-byte record containing a sequence number, CRC32 and a final commit halfword. Each page has 64 slots. Rollover erases only the inactive page, leaving the last complete record readable. The firmware enables HSI while programming, then restores the previous clock state. See [ST PM0075, Flash memory programming](https://www.st.com/resource/en/programming_manual/pm0075-stm32f10xxx-flash-memory-programming-stmicroelectronics.pdf). If saving fails, a remote write returns `ERR` and the local menu displays `Err`. Retry with **=** or cancel with **CE**.
+
+Key sound starts muted. Set **Key sound** on the page, or hold **2F**, release at **br**, then press **÷** four times. On **bEEP**, **+** previews and enables the tone, **−** mutes it, **=** saves and **CE** cancels. A debounced press produces one 18 ms, 4 kHz burst with the optional buzzer installed. OFF and a consumed calculator wake stay silent. The standalone `BEEP` test remains available.
+
+### Run a trusted SRAM program
+
+In the running v1.2.15 application, choose **Firmware → Run a program in RAM**. Select a local .bin, then **Run in RAM**. In the firmware directory the equivalent CLI command is
+
+```sh
+python hid_ctl.py --ram-run build/power-1215/ram-demo.bin
+```
+
+The example in [ram_demo.c](ram_demo.c) displays 506 for about two seconds and requests a software reset. The transfer does not program Flash. The downloaded program runs with full MCU privileges, so only run trusted code. The CRC checks transfer integrity. Starting a program ends the current calculation and USB session. Reset the board to return to the installed firmware if a custom program does not restart it. A battery-powered board may stay on when USB is unplugged.
+
+Link the image with [ram.ld](ram.ld). Keep vectors, code, initialized data and BSS in the 14 KiB window at `0x20001000–0x200047FF`. Use a vector table of at least 16 words, initial MSP `0x20005000` and an in-image Thumb reset handler. At entry, VTOR points to the image, IRQs are masked, SysTick and USB are stopped, the display and speaker are off and SYSCLK is 72 MHz. The program must clear BSS, install any required exception handlers and enable its own interrupts. Initialized data is already in SRAM. Keep the first SRAM word reserved for the recovery loader.
+
+The application accepts these four vendor HID operations with the usual 64-byte packets. Integer fields use little endian. The temporary image shares memory with USB enumeration logs. Starting a transfer discards that trace. A reset, disconnect, USB suspend or ten seconds without data cancels an incomplete transfer.
+
+| Operation | Request |
+|---|---|
+| 16 BEGIN | Offset 0. Send `R506RAM1`, base address, padded length and CRC32. The three numbers are 32-bit words. Pad to four bytes with zeros. |
+| 17 DATA | Use the next acknowledged offset. Send 4–56 bytes in multiples of four. |
+| 18 RUN | Use total length as the offset and send CRC32 again. The board checks the vectors and CRC, then waits for the reply acknowledgement before handing off. A reply confirms acceptance only. |
+| 19 CANCEL | Offset 0 with no data. |
+
+### Battery idle diagnostics v1.2.14
+
+Build with `python build.py --version 1.2.14 --test`. The update keeps the saved timers, bootloader and calculator ROM. A raw contact still boosts the CPU. A key must pass eight consecutive scans to restart the timer. Held keys keep it awake. A new contact at expiry gets up to eight more milliseconds for debounce. VBUS still inhibits sleep immediately. A pulse shorter than 25 ms during the initial USB disconnect gap no longer restarts the timer when it ends. Read-only queries and invalid commands do not count as activity. Successful control commands still restart the timer.
+
+For an intermittent failure, set one mode to one minute, save and unplug USB. Leave the menu closed and wait 65 seconds after the last key release. Reconnect USB without resetting the board and check **Last battery session** in WebHID before unplugging again. The timer and peak refer to the latest mode and timer setting. Counts cover the battery session across mode changes and Stop. A new battery session after a stable USB connection, a reset or power loss clears the RAM record. Short pulses are filtered observations and do not establish why a device stayed awake.
+
+An automatic request records the decision to enter Stop. Compare the **Stop exits since boot** count with a prior reading to check for hardware exits. A rejected edge can also increase this count. Repeat in the other mode and restore the preferred settings.
+
+### Keyboard wake check v1.2.13
+
+Build locally with `python build.py --version 1.2.13 --test`. The application package is `build/power-1213/retro506.r506`. Add `--rom <path-to-li3301a.rom>` for the calculator tests. The application package does not include a ROM.
+
+The reported false wakes on **9**, **F↔E** and **÷** share ROW1 with ON/C. In Stop, PB6–PB14 use weak pull-ups. PB15 (COL10) stays open drain and low. Before restoring display power, the firmware checks four times that PA0 goes high when COL10 is released and low when it is asserted. An unconfirmed edge sends the MCU back to Stop without resuming the calculator. S1 and USB have independent wake inputs.
+
+For a bench check, set a one-minute calculator timeout and disconnect USB. Enter **12 + 3 =**, wait for the display to blank, then press and release **9**, **F↔E** and **÷** separately. The display should stay dark. ON/C should restore 15 and **+ 4 =** should produce 19. Repeat the three-key check after manual OFF and in clock mode. Check S1 and USB separately. Compare settled Stop current with the same board running v1.2.12 at the same battery voltage.
+
+### Calculator wake test build v1.2.12
+
+Run `python build.py --version 1.2.12 --test` for `build/power-1212/retro506.r506`. Add `--rom <path-to-li3301a.rom>` to run the calculator regression tests.
+
+On calculator timeout the STM32 enters Stop with the emulator paused at the input loop. A wake on PA0 (K37) consumes ON/C until eight consecutive 1 ms samples show release. This press reaches neither the ROM nor the long-press mode switch. A new ON/C press works as usual. Manual OFF, clock-mode sleep, S1 and USB wakes retain their previous behavior.
+
+To check on hardware, set the calculator timer to 1 minute, disconnect USB and enter **12 + 3 =**. Wait for the display to turn off. Press ON/C and check that 15 remains. Continue with **+ 4 =** for 19. Press ON/C again to check that it clears. Repeat the timeout with an incomplete entry or a pending operator.
+
+### Auto power off test build v1.2.11
+
+Run `python build.py --version 1.2.11 --test` to produce `build/power-1211/retro506.r506`. Use **Choose file** in WebHID for this package. It retains the v1.2.10 calculator clock scaling and leaves the loader and calculator ROM intact.
+
+The timer starts over on key activity, mode changes, menu exit, wake or USB removal. Connecting USB prevents automatic Stop. At the input loop the emulator pauses the ROM timer even on USB. Manual **OFF** still works when either or both timers are disabled. The 60-second menu cancellation timeout is separate.
+
+To check both modes, save 1 minute for Calculator and **Never** for Clock. Disconnect USB, wait over 2 minutes in Clock and confirm the display stays on. Select Calculator and press a key after 45 seconds. Check for Stop about 1 minute after release. Wake with ON/C, reverse the settings and repeat. Reconnect USB and check that both values survive a reset with the battery connected.
+
+### Calculator power test build v1.2.10
+
+Build with `python build.py --version 1.2.10 --test --rom <path-to-li3301a.rom>`. The application package is `build/power-1210/retro506.r506`. This leaves the v1.2.9 release and its USB diagnostics intact. The WebHID page accepts this package through **Choose file**.
+
+On battery, the emulator runs at 72 MHz through startup, key presses and calculations. The first raw contact requests full speed before the key passes the 8-sample debounce. The controller stays fast for at least 150 ms after release. It then looks for 32 successive keyboard polls alternating between (9,100) and (19,100), 37 instructions apart, in the validated ROM. Waiting through this sequence lets the ROM finish its own release debounce. A long calculation keeps full speed until it reaches the input loop.
+
+While waiting, firmware leaves the next keyboard read pending, selects 12 MHz with the PLL off and sleeps between interrupts. The key matrix, RTC, LED refresh, PWM and battery monitor stay active. The MCU's two-minute inactivity timeout still enters Stop. The emulated ROM's instruction-count timeout pauses with the emulation. USB always selects 72 MHz, including during enumeration.
+
+To check a board, remove USB and SWD. Use the 115200 baud J3 UART for `POWER`. Expect `MHz=12` at a stable result and `MHz=72` while a digit is held. Check 30 followed by sin in DEG mode, repeated digits, OFF and ON/C. Reconnect USB after an idle measurement to check `MHz=72 BAT_MHz=12`. Measure current separately with UART disconnected, matching display contents, battery voltage and brightness. A reduction in CPU clock does not scale LED current.
+
+### Power checks for v1.2.4
+
+On battery the clock view runs from the 12 MHz crystal with the PLL off. Calculator mode and all USB sessions use 72 MHz. The firmware changes speed before attaching D+ and after disconnecting USB. The RTC stays on LSE. The debug port stays at 115200 baud. Each switch waits for the last transmitted UART character, so wait for a response before sending the next command.
+
+| Operating mode | CPU | Digit slot | Blanking at full brightness | Frame rate | SPI1 |
+|---|---:|---:|---:|---:|---:|
+| Clock on battery | 12 MHz | 300 µs | 30 µs | 256 Hz | 1.5 MHz |
+| Calculator or USB present | 72 MHz | 100 µs | 10 µs | 769 Hz | 2.25 MHz |
+
+The battery clock polls all four rows together while idle. It resumes scanning individual columns at the first press and keeps scanning through release debounce. In Stop, PA1–3 use analog input mode. PB6–14 use analog inputs through v1.2.12 and weak pull-ups from v1.2.13. PA0 and PB15 remain active for ON/C.
+
+1. Select Clock and disconnect USB, SWD and UART. With U4 fitted and R26 empty, compare battery current at the same cell voltage, temperature and brightness. The initial measurements were 22 mA in Clock, 37 mA in Calculator and 70–80 µA in Stop.
+2. Press OFF, release all keys, wait for the reading to settle and measure again. Confirm that TP3 and TP6 are close to ground. Repeat with the two-minute idle timeout.
+3. Reconnect USB and send `POWER` before changing modes. Expect `MHz=72 BAT_MHz=12`, a higher Stop count and EXTI bit 5 for a USB wake. Repeat using ON/C and S1. Verify RTC continuity, all display positions, brightness, low battery sensing and a 4 kHz tone at both speeds. Current must be measured externally.
 
 ### Battery, display and buzzer
 
@@ -171,13 +278,19 @@ J3 pins from pin 1 are GND, TXD and RXD. Use 115200 baud, 8N1. USB CDC accepts t
 | Command | Response or effect |
 |---|---|
 | `STATUS` | Battery millivolts, low-battery flag, target brightness, ROM and RTC status, S1 level and current mode |
+| `USB` | VBUS, configured flag and initial enumeration retry count for this attachment (v1.2.5 and later) |
+| `USBLOG` | Attempts, failed attempts, last failed and current USB stages and observed VBUS drops since boot (v1.2.6 and later) |
+| `IDLE` | v1.2.14+. Returns `NONE` before the first battery sample or `CALC 1 60 3 1 2 0 1 0`. In order, the fields give mode (`CALC` or `CLOCK`), minutes (0 disables), peak idle seconds, rejected key pulses, accepted presses, brief VBUS pulses, mode changes, automatic Stop requests and manual Stop requests. Event counts saturate at 65535. |
+| `POWER` | Current MHz, last battery-only MHz (0 until observed), hardware Stop exits since boot, and last EXTI mask in decimal. ROW1 = 1, S1 = 16, USB = 32. An EXTI flag identifies a line. It cannot identify a key. From v1.2.13 a rejected edge can count as a hardware Stop exit while the display stays off. |
 | `TIME` | Local time in 24-hour `HH:MM:SS` format |
 | `TIME 14:05:09` | Set local time from 00:00:00 to 23:59:59 |
 | `TZ`, `TZ +08`, `TZ -08` | Read or set the UTC offset from −12 to +14. Include the sign and two hour digits. |
 | `SYNC 14:05:09 +08` | Set local time and whole-hour offset together after validating both fields |
 | `PCSYNC 14:05:09 +08` | Reply to a pending `SYnC` menu request. The WebHID page normally sends this automatically. |
+| `AUTO_OFF`, `AUTO_OFF 5 0` | v1.2.11+. Read both timers as `CALC=5 CLOCK=0`, or set calculator then clock in minutes. Each accepts 0–999, with 0 disabling that timer. Invalid pairs and writes with the board menu open return `ERR` and preserve both values. |
 | `BRIGHT 0` through `BRIGHT 100` | Set target brightness. Values below 5% are clamped to 5%, including older saved values. OFF and sleep can still blank the display. |
-| `BEEP` | Play one 4 kHz tone |
+| `BEEP` | Play one 100 ms, 4 kHz test tone regardless of the saved key sound setting. |
+| `BEEP?`, `BEEP ON`, `BEEP OFF` | v1.2.15+. Query or persist key sound. Enabling plays a short preview. |
 | `KEYS` | Ten hex digits for COL1 through COL10. Bits 0–3 represent ROW1 through ROW4. A set bit indicates a pressed key. |
 | `CLOCK` | Show the clock |
 | `CALC` | Select calculator mode with a valid ROM or wake the calculator after its display timeout |

@@ -2,6 +2,9 @@
    and keyboard endpoint. No test input paths are linked into the device. */
 #include "settings.h"
 static settings_menu_t menu;
+#ifdef USER_AUTO_OFF
+static auto_off_t auto_off={AUTO_OFF_DEFAULT,AUTO_OFF_DEFAULT};
+#endif
 static li3301a_machine_t cpu;
 static unsigned brightness=75, writes;
 static int zone_hours;
@@ -10,7 +13,19 @@ static bool has_rom,clock_view,sleep_requested,usb_suspended,enter_loader;
 static bool configured=true,rtc_ok=true;
 static uint32_t seconds(void) {return utc;}
 static void rtc_set(uint32_t s) {utc=s;}
+#ifdef FLASH_PREFS
+static bool key_sound, fail_save;
+static unsigned tones,last_tone;
+static void beep(unsigned ms) {last_tone=ms; if (ms) tones++;}
+static bool save_values(unsigned level,int zone,auto_off_t timers,bool sound) {
+    if (fail_save) return false;
+    brightness=level; zone_hours=zone; auto_off=timers; key_sound=sound;
+    writes++;
+    return true;
+}
+#else
 static void store_preferences(void) {writes++;}
+#endif
 static void set_brightness(void) {}
 #include "keypad.h"
 #include "controls.h"
@@ -45,7 +60,7 @@ static void test_settings(void) {
     menu_begin(&model,0,0);
     assert(model.level==5);
     for (unsigned n=5;n<=100;n+=5) {
-        assert(model.level==n && compare(n)<PERIOD);
+        assert(model.level==n && compare(&full_speed,n)<full_speed.slot_ticks);
         menu_adjust(&model,1,0);
     }
     assert(model.level==100);
@@ -133,13 +148,87 @@ static void test_settings(void) {
     keypad_scan(keys);
     assert(!keyboard_dirty && !keyboard_report[2]);
     puts("PASS: PC OFF / On, confirmation release, held digit across LED change, ON/C exit");
-    hold_second();press(KEY_DIV);press(KEY_DIV);assert(menu.page==MENU_SYNC);
+    hold_second();press(KEY_DIV);press(KEY_DIV);
+#ifdef USER_AUTO_OFF
+    press(KEY_DIV);press(KEY_DIV);
+#endif
+#ifdef FLASH_PREFS
+    assert(menu.page==MENU_BEEP);
+    press(KEY_DIV);
+#endif
+    assert(menu.page==MENU_SYNC);
     press(KEY_EQ);assert(menu.waiting);ticks+=6000;key_timers();assert(menu.no_pc && !menu.waiting);
     press(KEY_CE);assert(!menu.page);
     clock_view=true;hold_second();press(KEY_CE);assert(clock_view);
     clock_view=false;
     puts("PASS: local settings, hold threshold and rollover, editing, cancel, timeout, sync, UTC and preferences");
 }
+#ifdef USER_AUTO_OFF
+static void test_auto_off_settings(void) {
+    auto_off_t v={2,2};
+    assert(timeout_read(0,0)==2 && timeout_read(0xffff,0xffff)==2);
+    for (unsigned n=0;n<=999;n++) {
+        uint16_t word=timeout_word(n);
+        assert(timeout_read(word,~word)==n);
+        assert(timeout_read(word,~word^1)==2);
+    }
+    assert(timeout_read(timeout_word(1000),~timeout_word(1000))==2);
+    assert(parse_auto_off("0 999",&v) && v.calc==0 && v.clock==999);
+    const char *bad[]={"","1","1 "," 2","1  2","2 -1","2 1000","1000 0","1 2x","2 3 4","00 0 "};
+    for (unsigned i=0;i<sizeof bad/sizeof bad[0];i++) {
+        assert(!parse_auto_off(bad[i],&v));
+        assert(!v.calc && v.clock==999);
+    }
+    uint32_t start=UINT32_MAX-1337u;
+    assert(!idle_timeout(v,false,false,start-1,start));
+    assert(!idle_timeout(v,true,false,start+999*60000u-1,start));
+    assert(idle_timeout(v,true,false,start+999*60000u,start));
+    assert(!idle_timeout(v,true,true,start+999*60000u,start));
+    assert(parse_auto_off("1 0",&v) && v.calc==1 && !v.clock);
+    assert(!idle_timeout(v,false,false,start+59999,start));
+    assert(idle_timeout(v,false,false,start+60000,start));
+    assert(!idle_timeout(v,true,false,start-1,start));
+    assert(parse_auto_off("0 0",&v));
+    assert(!idle_timeout(v,false,false,start-1,start) && !idle_timeout(v,true,false,start-1,start));
+    puts("PASS: separate auto-off timers, Never, USB, wraparound, backup defaults and command validation");
+
+    unsigned saved=writes;
+    assert(auto_off.calc==2 && auto_off.clock==2);
+    rtc_ok=false;
+    hold_second();
+    press(KEY_DIV);press(KEY_DIV);
+    assert(menu.page==MENU_CLOCK_OFF);
+    press(KEY_1);press(KEY_2);press(KEY_0);
+    assert(menu.timeout.clock==120 && menu.timeout.calc==2);
+    uint8_t frame[13];
+    menu_frame(frame,&menu,utc,ticks,false);
+    assert(frame[8]==0x38 && frame[9]==0x5c && frame[3]==0x06 && frame[4]==0x5b && frame[5]==0x3f);
+    press(KEY_DIV);
+    assert(menu.page==MENU_CALC_OFF);
+    press(KEY_SUB);press(KEY_SUB);press(KEY_SUB);
+    assert(!menu.timeout.calc && auto_off.calc==2 && auto_off.clock==2);
+    menu_frame(frame,&menu,utc,ticks,false);
+    assert(frame[8]==0x77 && frame[9]==0x38 && frame[3]==0x3f && frame[4]==0x71 && frame[5]==0x71);
+    press(KEY_EQ);
+    assert(!menu.page && !auto_off.calc && auto_off.clock==120 && writes==saved+1);
+    hold_second();
+    press(KEY_DIV);press(KEY_DIV);press(KEY_0);press(KEY_CE);
+    assert(auto_off.clock==120 && writes==saved+1);
+    hold_second();
+    press(KEY_DIV);press(KEY_DIV);press(KEY_DIV);press(KEY_ADD);
+    assert(menu.timeout.calc==1);
+    ticks+=MENU_TIMEOUT;key_timers();
+    assert(!menu.page && !auto_off.calc && auto_off.clock==120 && writes==saved+1);
+    hold_second();press(KEY_DIV);press(KEY_DIV);
+    press(KEY_9);press(KEY_9);press(KEY_9);press(KEY_ADD);
+    assert(menu.timeout.clock==999);
+    press(KEY_0);press(KEY_DIV);press(KEY_5);press(KEY_EQ);
+    assert(auto_off.calc==5 && !auto_off.clock);
+    rtc_ok=true;
+    puts("PASS: CALC/CLoC menu, numeric entry, +/- limits, save/cancel, inactivity and RTC unavailable");
+}
+#endif
+
 static void test_second_rom(void) {
     has_rom=true;
     li3301a_reset_at(&cpu,0,127,15);

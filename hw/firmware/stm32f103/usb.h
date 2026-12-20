@@ -3,6 +3,24 @@
 #include "usb_desc.h"
 #include "usb_fs.h"
 static bool attached, configured, usb_suspended;
+#include "usb_history.h"
+static usb_history_t usb_hist;
+#ifdef USB_ENUM_TRACE
+#include "usb_trace.h"
+#define EP0_LOG(event) event
+#else
+#define EP0_LOG(event) ((void)0)
+#endif
+#ifdef USB_SEGMENT_TRACE
+#include "usb_segments.h"
+#ifdef RAM_EXEC
+#define SEG_LOG(event) do { if (ram_transfer.stage==RAM_IDLE) { event; } } while (0)
+#else
+#define SEG_LOG(event) event
+#endif
+#else
+#define SEG_LOG(event) ((void)0)
+#endif
 static enum { OUT_NONE, OUT_LINE, OUT_LEDS, OUT_COMMAND } control_out;
 /* Back-pressure bulk OUT until there is room for the replies to a full packet. */
 static uint8_t txbuf[1024];
@@ -22,6 +40,12 @@ static void hid_snapshot(uint8_t *out);
 static void hid_command(const uint8_t *request, unsigned n, uint8_t *reply);
 
 static void reset_interfaces(void) {
+#ifdef RAM_EXEC
+    ram_discard();
+#endif
+#ifdef FLASH_PREFS
+    clock_pc_handled=false;
+#endif
     configured=false;
     control_out=OUT_NONE;
     head=pending=rx_paused=0;
@@ -83,8 +107,11 @@ static void control_next(void) {
 }
 
 static void usb_setup(const uint8_t *s) {
+    usb_mark(&usb_hist,USB_SEEN_SETUP);
     unsigned req = (s[0]<<8)|s[1], value = s[2]|(s[3]<<8), len = s[6]|(s[7]<<8);
     unsigned index = s[4]|(s[5]<<8);
+    SEG_LOG(diag_setup(req,value,index,len));
+    EP0_LOG(trace_setup(req,value,len));
     bool kbd=index==HID_INTERFACE, vendor=index==CONTROL_INTERFACE;
     static uint8_t reply[2];
     control_left = new_address = 0;
@@ -122,6 +149,8 @@ static void usb_setup(const uint8_t *s) {
         reset_interfaces();
         configured=value;
         if (configured) {
+            SEG_LOG(diag_config());
+            usb_mark(&usb_hist,USB_SEEN_CONFIG);
             usb_ep(1, 0, CDC_TX, CDC_RX);
             usb_ep(2, INTR, CDC_NOTIFY, 0);
             usb_ep(HID_EP, INTR, KBD_TX, 0);
@@ -201,6 +230,8 @@ static void usb_setup(const uint8_t *s) {
         keyboard_protocol=value; keyboard_dirty=true; break;
     default:
     stall:
+        SEG_LOG(diag_flag(Q_STALL));
+        EP0_LOG(trace_flag(TRACE_STALL));
         ep_set(0,0x30,TX_STALL,0);
         return;
     }
@@ -208,23 +239,47 @@ static void usb_setup(const uint8_t *s) {
     control_next();
 }
 
+/* PA6 connects to D+ through R9 (1.5 k). Sink only through R9 while
+   VBUS is present, with the transceiver powered down. PA11/PA12 are
+   never driven as GPIO outputs. Release PA6 on cable loss and Stop. */
+static void usb_hold_low(void) {
+    low(A,6);
+    gpio(A,6,2);
+}
+
 static void usb_connect(bool on) {
-    /* PA6 drives the 1.5 k external D+ pull-up only with valid VBUS. */
-    gpio(A,6,4);
     attached=usb_suspended=false;
     reset_interfaces();
+    new_address=control_left=0;
     if (!on) {
-        CNTR = 3;
+        SEG_LOG(diag_detach());
+        gpio(A,6,0);
+        CNTR=3; /* FRES + PDWN */
+        (void)CNTR;
+        RCC(0x1c)&=~BIT(23);
+        gpio(A,11,0); gpio(A,12,0);
         return;
     }
-    CNTR = 1;
+    /* The caller has already restored PLL / 1.5 and APB1 = 36 MHz. */
+    RCC(0x1c)|=BIT(23);
+    (void)RCC(0x1c);
+    RCC(0x10)|=BIT(23); /* RCC_APB1RSTR.USBRST */
+    (void)RCC(0x10);
+    RCC(0x10)&=~BIT(23);
+    (void)RCC(0x10);
+    gpio(A,11,4); gpio(A,12,4);
+    CNTR=3;
     delay_us(10);
+    CNTR=1;
+    delay_us(100);
     CNTR = 0;
     ISTR = 0;
     USB_REG(0x50) = 0;
-    attached = true;
-    high(A,6);
-    gpio(A,6,2);
+    usb_begin_attempt(&usb_hist);
+    EP0_LOG(trace_start(usb_hist.attempts));
+    SEG_LOG(diag_attach(usb_hist.attempts));
+    attached=true;
+    high(A,6); /* PA6 is already an output. Advertise only when ready. */
 }
 
 static void usb_write(const char *p, unsigned size) {
@@ -264,16 +319,34 @@ static void usb_poll(void) {
     if (!attached) return;
     if (ISTR & 0x400) {
         ISTR = (uint16_t)~0x400;
+        usb_mark(&usb_hist,USB_SEEN_RESET);
+        EP0_LOG(trace_reset());
+        SEG_LOG(diag_begin(true));
         reset_interfaces();
         usb_suspended=false;
         new_address = control_left = 0;
         usb_ep(0, CTRL, EP0_TX, EP0_RX);
         DADDR = 0x80;
     }
-    if (ISTR & 0x800) { ISTR = (uint16_t)~0x800; usb_suspended=true; keypad_set(false); }
-    if (ISTR & 0x1000) { ISTR = (uint16_t)~0x1000; usb_suspended = false; }
+    if (ISTR & 0x800) {
+        ISTR = (uint16_t)~0x800; usb_suspended=true; SEG_LOG(diag_bus(S_SUSPEND));
+#ifdef FLASH_PREFS
+        keypad_suspend();
+#else
+        keypad_set(false);
+#endif
+    }
+    if (ISTR & 0x1000) { ISTR = (uint16_t)~0x1000; SEG_LOG(diag_bus(S_WAKE)); usb_suspended = false; }
     for (unsigned limit=0; limit<8 && (ISTR & 0x8000); ++limit) {
         unsigned n = ISTR & 15, e = EP(n);
+#ifdef USB_ENUM_TRACE
+        /* A SETUP drops the old TX event. For ordinary RX+TX the TX
+           event remains pending and is counted on the next iteration. */
+        if (!n && (e&CTR_TX) && (!(e&CTR_RX) || (e&SETUP))) {
+            trace_ack(BT(0,2)&1023);
+            SEG_LOG(diag_ack(BT(0,2)&1023));
+        }
+#endif
         usb_suspended = false;
         if (e & CTR_RX) {
             /* RM0008: acknowledge CTR_RX before reading COUNT_RX. Keep
@@ -284,8 +357,12 @@ static void usb_poll(void) {
             if (!n && (e & SETUP)) {
                 ep_set(0,0x3030,RX_VALID|TX_NAK,CTR_TX);
                 if (len==8) usb_setup(data);
+                else { EP0_LOG(trace_flag(TRACE_BAD_SETUP)); SEG_LOG(diag_bus(S_BAD)); }
             } else {
-                if (!n) ep_set(0,0x3000,RX_VALID,0);
+                if (!n) {
+                    if (!len && control_out==OUT_NONE) { EP0_LOG(trace_flag(TRACE_STATUS_OUT)); SEG_LOG(diag_flag(Q_STATUS_OUT)); }
+                    ep_set(0,0x3000,RX_VALID,0);
+                }
                 if (!n && control_out!=OUT_NONE) {
                     unsigned dest=control_out;
                     control_out=OUT_NONE;
@@ -317,7 +394,13 @@ static void usb_poll(void) {
                 ep_set(CONTROL_EP,0x3000,RX_VALID,0);
             }
             if (!n) {
-                if (new_address) { DADDR=new_address; new_address=0; }
+                if (new_address) {
+                    SEG_LOG(diag_addr(new_address&127));
+                    DADDR=new_address;
+                    new_address=0;
+                    usb_mark(&usb_hist,USB_SEEN_ADDRESS);
+                    EP0_LOG(trace_addr());
+                }
                 else if (control_left) control_next();
                 ep_set(0,0x3000,RX_VALID,0);
             }

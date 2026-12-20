@@ -69,7 +69,8 @@ def main():
     parser.add_argument("--rom", type=Path)
     parser.add_argument("--out", type=Path, default=here / "build")
     parser.add_argument("--test", action="store_true", help="also run native simulation tests")
-    parser.add_argument("--version", default="1.2.3", help="firmware major.minor.patch, each 0..255")
+    parser.add_argument("--usb-trace", action="store_true", help="save first three EP0 enumeration summaries in RAM")
+    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution")
     parser.add_argument("--pack", type=Path, help="package a custom application linked for the loader")
     args = parser.parse_args()
     parts = args.version.split(".")
@@ -77,6 +78,20 @@ def main():
         parser.error("Expected major.minor.patch, each 0..255")
     version = int.from_bytes(bytes(map(int, parts)), "big")
     out = args.out.resolve()
+    # Preserve published diagnostic images and paired controller inputs.
+    calc_power = version >= 0x01020a and not args.pack
+    segments = (version == 0x010209 or calc_power) and not args.pack
+    long_retry = (version == 0x010208 or segments) and not args.pack
+    if long_retry:
+        args.usb_trace = True
+    if args.usb_trace:
+        if args.pack:
+            parser.error("USB trace requires building from source")
+        if out == (here / "build").resolve():
+            if calc_power:
+                out = out / ("power-" + args.version.replace(".", ""))
+            else:
+                out = out / ("usb-129" if segments else "usb-128" if long_retry else "usb-trace")
     out.mkdir(parents=True, exist_ok=True)
     update = out / "retro506.r506"
     if args.pack:
@@ -96,11 +111,33 @@ def main():
         folder = Path(temp)
         embedded_core(folder)
         includes = [f"-DAPP_BASE={BASE}u", "-I", str(sim), "-I", str(folder)]
+        if args.usb_trace:
+            includes.append("-DUSB_ENUM_TRACE")
+        if long_retry:
+            includes.append("-DUSB_LONG_FINAL_RETRY")
+        if segments:
+            includes.append("-DUSB_SEGMENT_TRACE")
+        if calc_power:
+            includes.append("-DCALC_DYNAMIC_CLOCK")
+        if version >= 0x01020b:
+            includes.append("-DUSER_AUTO_OFF")
+        if version >= 0x01020c:
+            includes.append("-DKEEP_WAKE_RESULT")
+        if version >= 0x01020d:
+            includes.append("-DVERIFY_ON_WAKE")
+        if version >= 0x01020e:
+            includes.append("-DIDLE_MONITOR")
+        if version >= 0x01020f:
+            includes.extend(["-DFLASH_PREFS", "-DRAM_EXEC"])
         if args.test:
             test = folder / "test.exe"
             subprocess.run(["gcc", "-std=c11", "-O2", *includes, "test.c", "-o", test],
                            cwd=here, check=True)
             subprocess.run([test, args.rom.resolve()] if rom else [test], check=True)
+            ep0 = folder / "test_ep0.exe"
+            subprocess.run(["gcc", "-std=c11", "-O2", *includes, "test_ep0.c", "-o", ep0],
+                           cwd=here, check=True)
+            subprocess.run([ep0], check=True)
 
         def compile_image(name, base=None):
             elf = out / (name + ".elf")
@@ -117,6 +154,13 @@ def main():
             subprocess.run([prefix + "objcopy", "-O", "binary", elf, path], check=True)
             return path.read_bytes()
 
+        if version >= 0x01020f:
+            demo = out / "ram-demo.elf"
+            subprocess.run([*compiler, "-mcpu=cortex-m3", "-mthumb", "-ffreestanding",
+                            "-nostdlib", "-Os", "-Wall", "-Wextra", "-Wl,-T,ram.ld",
+                            "ram_demo.c", "-o", demo], cwd=here, check=True)
+            subprocess.run([prefix + "objcopy", "-O", "binary", demo, out / "ram-demo.bin"],
+                           check=True)
         boot = compile_image("boot")
         if len(boot) > LOADER:
             raise ValueError("Loader exceeds reserved pages")
@@ -124,6 +168,8 @@ def main():
         app = package(compile_image("retro506", BASE), version)
         if len(app) - 28 > LIMIT - 4096:
             raise ValueError("Application overlaps calculator ROM")
+        if version >= 0x01020f and len(app) - 28 > LIMIT - 4096 - 2048:
+            raise ValueError("Application overlaps two settings pages")
         # Web upgrades touch only pages in the new application. The clock
         # and calculator use the same application, with optional ROM via SWD.
         update.write_bytes(app)
