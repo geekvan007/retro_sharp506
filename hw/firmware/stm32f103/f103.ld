@@ -1,6 +1,6 @@
 ENTRY(reset)
 MEMORY {
-    FLASH (rx)  : ORIGIN = APP_START, LENGTH = 0x0800E800 - APP_START  /* two settings pages, then 4 KiB ROM */
+    FLASH (rx)  : ORIGIN = APP_START, LENGTH = 0x0800E800 - APP_START - STATE_BYTES /* state, settings, then 4 KiB ROM */
     RAM   (rwx) : ORIGIN = 0x20000004, LENGTH = 20K - 4
 }
 LI3301A_ROM = 0x0800F000;

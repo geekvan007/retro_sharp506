@@ -1,4 +1,4 @@
-/* Only the two settings pages are writable from the running application.
+/* Write only settings and reserved calculator pages from the application.
    The HSI is normally off on both operating clocks. Restore it after saving. */
 #pragma once
 #include "preferences.h"
@@ -10,10 +10,9 @@ static bool pref_ready(void) {
     while (FPEC(12)&1u) {}
     return !(FPEC(12)&(BIT(4)|BIT(2)));
 }
-static bool pref_program(unsigned index,bool erase,const pref_record_t *record) {
-    if (index>=PREF_SLOTS || (erase && index%PREF_PAGE) ||
-        APP[7]>PREF_BASE-APP_BASE || enter_loader) return false;
-    uint32_t addr=PREF_BASE+index*sizeof *record;
+/* The callers restrict the destination and supply a seal to write last. */
+static bool program_record(uint32_t addr,bool erase,const uint16_t *words,
+                           unsigned count,unsigned commit) {
     bool hsi=RCC(0)&BIT(0);
     RCC(0)|=BIT(0);
     uint32_t start=ticks;
@@ -43,12 +42,12 @@ static bool pref_program(unsigned index,bool erase,const pref_record_t *record) 
     }
     FPEC(16)=BIT(0);
     volatile uint16_t *dst=(volatile uint16_t *)(uintptr_t)addr;
-    for (unsigned n=0;n<=PREF_WORDS;n++) {
-        if (n==PREF_COMMIT) continue;
-        unsigned i=n==PREF_WORDS ? PREF_COMMIT : n;
+    for (unsigned n=0;n<=count;n++) {
+        if (n==commit) continue;
+        unsigned i=n==count ? commit : n;
         if (dst[i]!=0xffff) goto done;
-        if (record->w[i]!=0xffff) dst[i]=record->w[i];
-        if (!pref_ready() || dst[i]!=record->w[i]) goto done;
+        if (words[i]!=0xffff) dst[i]=words[i];
+        if (!pref_ready() || dst[i]!=words[i]) goto done;
     }
     ok=true;
 done:
@@ -58,3 +57,17 @@ done:
     return ok;
 }
 #undef FPEC
+
+static bool pref_program(unsigned index,bool erase,const pref_record_t *record) {
+    if (index>=PREF_SLOTS || (erase && index%PREF_PAGE) ||
+        APP[7]>PREF_BASE-APP_BASE || enter_loader) return false;
+    return program_record(PREF_BASE+index*sizeof *record,erase,record->w,PREF_WORDS,PREF_COMMIT);
+}
+#ifdef CALC_STATE
+#include "calc_state.h"
+#define STATE_FLASH ((const calc_page_t *)(uintptr_t)STATE_BASE)
+static bool state_program(unsigned page,const calc_image_t *image) {
+    if (page>=2 || APP[7]>STATE_BASE-APP_BASE || enter_loader) return false;
+    return program_record(STATE_BASE+page*PAGE_BYTES,true,image->words,sizeof *image/2,0);
+}
+#endif

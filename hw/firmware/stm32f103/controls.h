@@ -4,9 +4,39 @@ static bool second_down;
 static uint32_t second_since,repeat_due,last_menu_action;
 static calc_key_t repeat_key;
 
+#ifdef CALC_STATE
+static bool change_state(unsigned slot,unsigned action) {
+    if (!has_rom || low_battery || sleep_requested || enter_loader || state_transfer_busy()) return false;
+    if (!state_store(STATE_FLASH,slot,action,&cpu)) return false;
+    if (action==STATE_LOAD) {
+        if (!state_restore(STATE_FLASH,&cpu)) return false;
+        on_since=off_pressed=0;
+        state_resumed();
+    }
+    return true;
+}
+
+static void menu_state_status(void) {
+    const calc_record_t *last=has_rom ? state_latest(STATE_FLASH) : NULL;
+    menu.state_mask=last ? last->mask : 0;
+    menu.state_active=last ? last->active : 0;
+    menu.state_slot=menu.state_active ? menu.state_active : 1;
+    menu.state_action=STATE_NONE;
+}
+#endif
+
 static void leave_menu(bool save) {
     if (save) {
 #ifdef FLASH_PREFS
+#ifdef CALC_STATE
+        if (menu.page==MENU_STATE && menu.state_action) {
+            if (!change_state(menu.state_slot,menu.state_action)) {
+                menu.save_error=true;
+                return;
+            }
+            menu_state_status();
+        }
+#endif
         if (!save_values(menu.level,menu.zone,menu.timeout,menu.sound)) {
             menu.waiting=false;
             menu.save_error=true;
@@ -39,6 +69,10 @@ static void adjust_setting(calc_key_t id) {
         menu.keyboard=delta>0 && configured && !usb_suspended;
 #ifdef FLASH_PREFS
         menu.pc_edited=true;
+#ifdef CALC_STATE
+    } else if (menu.page==MENU_STATE) {
+        menu.state_action=delta>0 ? STATE_SAVE : STATE_CLEAR;
+#endif
     } else if (menu.page==MENU_BEEP) {
         menu.sound=delta>0;
         beep(menu.sound ? KEY_TONE_MS : 0);
@@ -68,12 +102,28 @@ static void menu_key(calc_key_t id,bool pressed) {
         return;
     }
     if (menu.waiting) return;
+#ifdef CALC_STATE
+    if (menu.page==MENU_STATE) {
+        if (id==KEY_1 || id==KEY_2) {
+            menu.state_slot=id==KEY_1 ? 1 : 2;
+            menu.state_action=STATE_NONE;
+            return;
+        }
+        if (id==KEY_RM) {
+            menu.state_action=STATE_LOAD;
+            return;
+        }
+    }
+#endif
     if (id==KEY_2NDF || id==KEY_MUL || id==KEY_DIV) {
         menu_next(&menu,id==KEY_DIV);
     } else if (id==KEY_ADD || id==KEY_SUB) {
         adjust_setting(id);
 #ifdef FLASH_PREFS
         if (menu.page==MENU_BEEP) return;
+#ifdef CALC_STATE
+        if (menu.page==MENU_STATE) return;
+#endif
 #endif
         if (menu.page!=MENU_KEYPAD) {
             repeat_key=id;
@@ -173,6 +223,9 @@ static void key_timers(void) {
         menu.keyboard=keypad_on;
 #ifdef FLASH_PREFS
         menu.sound=key_sound;
+#ifdef CALC_STATE
+        menu_state_status();
+#endif
 #endif
 #ifdef USER_AUTO_OFF
         menu.timeout=auto_off;

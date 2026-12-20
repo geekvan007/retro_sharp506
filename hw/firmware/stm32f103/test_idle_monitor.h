@@ -62,4 +62,33 @@ static void test_idle_monitor(void) {
         assert(log.short_usb==UINT16_MAX);
     }
     puts("PASS: real USB detach, retained idle report, Never and independent modes");
+#ifdef IDLE_GUARD
+    for (unsigned pulse=1;pulse<=USB_GAP_MS;pulse++) {
+        idle_log_t log={0};
+        uint32_t start=UINT32_MAX-40000, since=start;
+        usb_attach_t usb={0};
+        for (unsigned i=1;i<=3;i++) {
+            uint32_t at=start+i*15000u;
+            assert(usb_step(&usb,at,true,false)==USB_HOLD);
+            assert(!idle_due(&log,timers,false,true,at,since,8));
+            idle_usb(&log,&usb,false,at+pulse,&since);
+            assert(usb_step(&usb,at+pulse,false,false)==USB_RELEASE);
+        }
+        assert(!idle_due(&log,timers,false,true,start+60000u,since,8));
+        assert(idle_due(&log,timers,false,false,start+60000u,since,8)==(pulse<USB_GAP_MS));
+        if (pulse<USB_GAP_MS) assert(log.short_usb==3 && since==start);
+        else assert(since==start+45000u+pulse && !log.short_usb);
+    }
+    idle_log_t log={0};
+    for (unsigned k=0;k<40;k++) {
+        unsigned ref=1+4*(k%10)+k/10;
+        idle_key_sample(&log,k,true,true,UINT32_MAX-30);
+        assert(log.last_key==ref);
+        idle_key_sample(&log,k,true,false,k+5000);
+        assert(log.longest_key==ref && log.longest_ms==k+5031);
+        idle_key_sample(&log,k,false,false,k+5001);
+        assert(!log.held_key);
+    }
+    puts("PASS: 1..1500 ms VBUS pulses, genuine detach, live VBUS inhibit, 40 physical key references and held durations");
+#endif
 }

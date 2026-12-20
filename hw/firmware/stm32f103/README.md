@@ -86,7 +86,8 @@ Start `python serve_webhid.py` in this directory. Use `--port 8766` to choose a 
 | Address range | Size | Purpose |
 |---|---:|---|
 | `0x08000000–0x08000BFF` | 3 KiB | Resident HID loader, installed or replaced via SWD |
-| `0x08000C00–0x0800E7FF` | 55 KiB | Standard application from v1.2.15 |
+| `0x08000C00–0x0800DFFF` | 53 KiB | Standard application from v1.2.19 |
+| `0x0800E000–0x0800E7FF` | 2 KiB | Two rotating calculator save pages. Part of the application area through v1.2.18. |
 | `0x0800E800–0x0800EFFF` | 2 KiB | Two rotating settings pages from v1.2.15 |
 | `0x0800F000–0x0800FFFF` | 4 KiB | LI3301A ROM. Through v1.2.14 the standard application may use 57 KiB before this region. |
 
@@ -174,6 +175,34 @@ The loader verifies Flash before acknowledging commit. Check application mode, M
 | 2 | Control SETUP received |
 | 3 | USB address applied |
 | 4 | Host selected the configuration |
+
+### Wake and PB5 diagnostic build v1.2.21
+
+Run `python build.py --version 1.2.21 --test` to build the local test image. The loader, timer values, calculator saves and ROM layout are unchanged. The diagnostic is enabled only for this version.
+
+After the original four COL10 checks, two isolated ROW1 scans must both show only K37. Any extra column, including F↔E on COL6, disqualifies a keyboard wake. A valid S1 or USB transition can still wake the device. A held key cannot be identified if it produces no interrupt and the MCU stays asleep. The wake report keeps the last accepted source and the most recent rejection separately until reset.
+
+PB5 reads low when Q1 detects USB power. After USB configuration, the firmware checks that PB5 remains low under a brief internal pull-up. If it does, a continuous 500 ms USB suspend with PB5 still low permits one more weak pull-up check per suspend. A high result leaves the input pull-up enabled until reset. An active host, a charger without enumeration and a suspended host that holds the pin low all continue to block automatic Stop. Suspend alone cannot establish cable removal. A delayed change on PB5 also cannot identify a specific faulty component.
+
+Select Calculator and set its timer to one minute. Keep the battery connected and unplug the board from an active PC. Leave all keys released for 70 seconds. Reconnect to the same port, click Connect device and copy **Last battery session → Standby report**. Avoid a reset or a RAM program between measurements. Check the report even if the idle record is empty. USBV shows PB5 edge counts and awake milliseconds with PB5 high. USBX MS counts awake milliseconds since boot and excludes Stop. Both logs are in RAM.
+
+### Battery standby check v1.2.20
+
+Build with `python build.py --version 1.2.20 --test`. Both timers still run on battery only. A live VBUS signal blocks automatic Stop immediately, including on a charger. VBUS that disappears before the first USB attach window (1.5 seconds) no longer resets elapsed idle time or clears the battery log. After Stop the firmware checks S1 for 25 ms and VBUS for 50 ms before turning the display on. ON/C keeps its matrix check.
+
+For an intermittent failure, set the active mode to one minute and unplug USB. Release the keys and close the menu. After 65 seconds, reconnect without resetting. Check **Last battery session**. The latest idle interval, last key and longest continuous key hold help explain why a timer restarted. A long hold includes the release debounce. Simultaneous keys are represented by the first tracked contact. A short VBUS count can also reflect a quick cable insertion. The diagnostic log remains in SRAM and does not update the calculator saves.
+
+### Calculator saves v1.2.19
+
+Build with `python build.py --version 1.2.19 --test` and install `build/power-1219/retro506.r506`. Use a board with the supported calculator ROM. Choose **Settings → Calculator saves** in WebHID. Each slot stores the LI3301A registers, instruction context, RAM including memory and pending operands, return stack and display latches. Physical keys and USB state start released.
+
+1. Select **Calculator** and enter a calculation. **Save** or **Replace** captures it in slot 1 or 2. **Load** replaces the live calculation. Saving or loading selects that slot for automatic restore each time the MCU starts.
+2. On the board, hold **2F** until **br**, release it and press **÷** five times for **StAt**. Press **1** or **2**. **Auto** identifies the startup slot, **On** the other occupied slot and **OFF** an empty slot. Press **+** to save, **RM** to load or **−** to clear. Press **=** to confirm or **CE** to cancel. Leaving the page drops the pending slot action.
+3. **Clear** leaves the current calculation running. The remaining saved slot becomes the startup slot. Clear both to start fresh. The clock and PC modes can access the paused calculator. S1 still selects the display on power-up. Standby preserves live progress. Unsaved changes are lost on reset.
+
+Both slots and the startup selection fit in one 784-byte record. The MCU alternates between two 1 KiB pages, verifies each write and programs the format marker last. At boot it selects the newest valid sequence with matching format, ROM ID and CRC32. A failed write leaves the previous page available. A full SWD erase or oversized custom application can destroy both saves. State writes are manual and blocked on low battery or during an update.
+
+For a bench check, enter **12 +** and save slot 1. Finish with **3 =**, then save slot 2. Reset and check for **15**. Load slot 1, reset and enter **4 =** to get **16**. Clear slot 1 and reset to verify **15** returns from slot 2.
 
 ### PC controls and LED board v1.2.18
 
@@ -312,6 +341,9 @@ J3 pins from pin 1 are GND, TXD and RXD. Use 115200 baud, 8N1. USB CDC accepts t
 | `USB` | VBUS, configured flag and initial enumeration retry count for this attachment (v1.2.5 and later) |
 | `USBLOG` | Attempts, failed attempts, last failed and current USB stages and observed VBUS drops since boot (v1.2.6 and later) |
 | `IDLE` | v1.2.14+. Returns `NONE` before the first battery sample or `CALC 1 60 3 1 2 0 1 0`. In order, the fields give mode (`CALC` or `CLOCK`), minutes (0 disables), peak idle seconds, rejected key pulses, accepted presses, brief VBUS pulses, mode changes, automatic Stop requests and manual Stop requests. Event counts saturate at 65535. |
+| `WAKE` | v1.2.21 only. SRC indicates the last accepted wake (0 none, 1 ON/C, 2 S1, 3 USB sense). IRQ is the pending EXTI mask for that decision. REJECT counts failed ROW1 checks. ROW is the last rejected column mask, bits 0–9 for COL1–10, bit 10 for a low row with all columns released. ROW=32 means F↔E, distinct from IRQ=32 for PB5. |
+| `USBPIN` | v1.2.21 only. REF and TEST give PB5 during the active USB and suspend pull-up checks (0 untested, 1 low, 2 high). N counts suspend checks. GAP is the longest observed configured suspend with PB5 low, in awake ms. CR and ODR show the current GPIO mode and latch. CR=4 is floating input. CR=8 with ODR=1 is input pull-up. |
+| `IDLEWHY` | v1.2.20+. Awake seconds and last idle seconds on battery, last pressed K number, longest held K number and duration in milliseconds. A zero K number means no contact recorded. |
 | `POWER` | Current MHz, last battery-only MHz (0 until observed), hardware Stop exits since boot, and last EXTI mask in decimal. ROW1 = 1, S1 = 16, USB = 32. An EXTI flag identifies a line. It cannot identify a key. From v1.2.13 a rejected edge can count as a hardware Stop exit while the display stays off. |
 | `TIME` | Local time in 24-hour `HH:MM:SS` format |
 | `TIME 14:05:09` | Set local time from 00:00:00 to 23:59:59 |
@@ -320,6 +352,8 @@ J3 pins from pin 1 are GND, TXD and RXD. Use 115200 baud, 8N1. USB CDC accepts t
 | `PCSYNC 14:05:09 +08` | Reply to a pending `SYnC` menu request. The WebHID page normally sends this automatically. |
 | `AUTO_OFF`, `AUTO_OFF 5 0` | v1.2.11+. Read both timers as `CALC=5 CLOCK=0`, or set calculator then clock in minutes. Each accepts 0–999, with 0 disabling that timer. Invalid pairs and writes with the board menu open return `ERR` and preserve both values. |
 | `BRIGHT 0` through `BRIGHT 100` | Set target brightness. Values below 5% are clamped to 5%, including older saved values. OFF and sleep can still blank the display. |
+| `STATE?` | v1.2.19+. Read slot occupancy, startup slot (0 if empty) and availability. Example response is `S1=1 S2=0 BOOT=1 READY`. Other status values are `INIT`, `LOW` and `NO_ROM`. |
+| `STATE SAVE n`, `STATE LOAD n`, `STATE CLEAR n` | v1.2.19+. Use slot 1 or 2. Release the keys and close the menu first. Read back with `STATE?`. |
 | `BEEP` | Play one 100 ms, 4 kHz test tone regardless of the saved key sound setting. |
 | `BEEP?`, `BEEP ON`, `BEEP OFF` | v1.2.15+. Query or persist key sound. Enabling plays a short preview. |
 | `KEYS` | Ten hex digits for COL1 through COL10. Bits 0–3 represent ROW1 through ROW4. A set bit indicates a pressed key. |

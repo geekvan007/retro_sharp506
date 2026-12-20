@@ -411,8 +411,17 @@ static void test_power(void) {
 
 #ifdef RAM_EXEC
 #include "test_features.h"
+#ifdef CALC_STATE
+#include "test_calc_state.h"
+#endif
+#endif
+#ifdef VBUS_PROBE
+#include "test_vbus_probe.h"
 #endif
 int main(int argc, char **argv) {
+#ifdef VBUS_PROBE
+    test_vbus_probe();
+#endif
 #ifdef IDLE_MONITOR
     test_idle_monitor();
 #endif
@@ -426,6 +435,9 @@ int main(int argc, char **argv) {
     test_auto_off_settings();
 #ifdef RAM_EXEC
     test_preferences();
+#ifdef CALC_STATE
+    test_state_pages();
+#endif
     test_sound_pc();
 #ifdef PC_MEDIA
     test_pc_controls();
@@ -502,6 +514,9 @@ int main(int argc, char **argv) {
         test_calc_power();
 #ifdef KEEP_WAKE_RESULT
         test_timer_resume();
+#ifdef CALC_STATE
+        test_state_rom();
+#endif
 #endif
 #endif
     }

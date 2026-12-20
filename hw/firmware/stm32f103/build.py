@@ -70,7 +70,7 @@ def main():
     parser.add_argument("--out", type=Path, default=here / "build")
     parser.add_argument("--test", action="store_true", help="also run native simulation tests")
     parser.add_argument("--usb-trace", action="store_true", help="save first three EP0 enumeration summaries in RAM")
-    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution, 1.2.16 keeps the clock visible during automatic PC mode, 1.2.17 adds lock indicators and media controls, 1.2.18 swaps the two volume keys")
+    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution, 1.2.16 keeps the clock visible during automatic PC mode, 1.2.17 adds lock indicators and media controls, 1.2.18 swaps the two volume keys, 1.2.19 saves calculator state across power cycles, 1.2.20 filters standby inputs and reports idle blockers, 1.2.21 checks PB5 and verifies the ON column before wake")
     parser.add_argument("--pack", type=Path, help="package a custom application linked for the loader")
     args = parser.parse_args()
     parts = args.version.split(".")
@@ -135,6 +135,12 @@ def main():
             includes.append("-DPC_MEDIA")
         if version == 0x010211:
             includes.append("-DLEGACY_VOLUME_KEYS")
+        if version >= 0x010213:
+            includes.append("-DCALC_STATE")
+        if version >= 0x010214:
+            includes.append("-DIDLE_GUARD")
+        if version == 0x010215:
+            includes.extend(["-DVBUS_PROBE", "-DSTRICT_WAKE"])
         if args.test:
             test = folder / "test.exe"
             subprocess.run(["gcc", "-std=c11", "-O2", *includes, "test.c", "-o", test],
@@ -148,7 +154,7 @@ def main():
         def compile_image(name, base=None):
             elf = out / (name + ".elf")
             target = (["-Wl,-T,boot.ld", "boot.c"] if base is None else
-                      ["-Wl,-T,f103.ld", "main.c"])
+                      [f"-Wl,--defsym,STATE_BYTES={2048 if version >= 0x010213 else 0}", "-Wl,-T,f103.ld", "main.c"])
             subprocess.run([*compiler, "-mcpu=cortex-m3", "-mthumb", "-ffreestanding",
                             "-fno-builtin", "-nostdlib", "-std=c11",
                             "-Os" if gcc or base else "-Oz", *includes,
@@ -176,6 +182,8 @@ def main():
             raise ValueError("Application overlaps calculator ROM")
         if version >= 0x01020f and len(app) - 28 > LIMIT - 4096 - 2048:
             raise ValueError("Application overlaps two settings pages")
+        if version >= 0x010213 and len(app) - 28 > LIMIT - 8192:
+            raise ValueError("Application overlaps calculator state pages")
         # Web upgrades touch only pages in the new application. The clock
         # and calculator use the same application, with optional ROM via SWD.
         update.write_bytes(app)

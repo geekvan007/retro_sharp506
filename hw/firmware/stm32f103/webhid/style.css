@@ -146,10 +146,14 @@ nav button:disabled{opacity:.55}
   #saveTimers{font-size:13px;padding:7px}
 }
 #idlePanel{border-top:1px solid var(--edge);padding-top:16px}
-#idleHint{margin:6px 0 0;color:var(--quiet);font-size:13px}
-#idleStats{margin-top:12px;gap:6px;font-size:13px}
-#idleStats>div{gap:10px}
-#idleStats dd{text-align:right;overflow-wrap:anywhere}
+#idleHint,#probeHint{margin:6px 0 0;color:var(--quiet);font-size:13px}
+#idleStats,#idlePower{margin-top:12px;gap:6px;font-size:13px}
+#idleStats>div,#idlePower>div{gap:10px}
+#idleStats dd,#idlePower dd{text-align:right;overflow-wrap:anywhere}
+#idleDetails{margin-top:12px;font-size:13px}
+#idleDetails summary{cursor:pointer}
+#idleReport{display:block;width:100%;resize:vertical;font:12px/1.5 Consolas,monospace;margin:8px 0;padding:8px}
+#copyIdle{font-size:13px;padding:6px 10px}
 #ramPanel p,#ramInfo{display:block;font-size:13px;color:var(--quiet);margin:12px 0;overflow-wrap:anywhere}
 #ramPanel button{padding:9px 12px}
 #ramInfo{margin-bottom:0;font-family:Consolas,monospace}
@@ -192,4 +196,14 @@ nav button:disabled{opacity:.55}
 @media(max-width:430px){
   .pcb span{font-size:10px;overflow-wrap:anywhere}
   #lockStatus{font-size:10px}
+}
+
+#calcStates .save-row{display:grid;grid-template-columns:minmax(76px,1fr) 86px 68px 68px;align-items:center;gap:8px}
+#calcStates .save-row small{display:block;font-size:12px}
+#calcStates .startup small{color:#147256;font-weight:700}
+#calcStates button{padding:7px 6px;font-size:14px}
+#calcStates [data-op=CLEAR]:enabled{color:#a33a1c}
+@media(max-width:480px){
+  #calcStates .save-row{grid-template-columns:minmax(65px,1fr) 65px 49px 49px;gap:4px}
+  #calcStates button{padding:8px 2px;font-size:13px}
 }

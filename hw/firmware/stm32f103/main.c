@@ -90,6 +90,32 @@ static idle_log_t idle_log;
 #endif
 #include "usb.h"
 #include "update.h"
+#ifdef STRICT_WAKE
+#include "wake_report.h"
+#endif
+
+#ifdef VBUS_PROBE
+/* PB5 is Q1's collector. Never configure it as an output. Release a
+   reference probe before the main loop reads PB5 again. Leave the weak
+   pull-up on only when it helped during a sustained USB suspend. */
+static bool vbus_test_pin(bool assist) {
+    high(B,5);
+    gpio(B,5,8);
+    delay_us(80);
+    bool up=read_pin(B,5);
+    if (!assist || !up) {
+        if (up) {
+            /* Restore the previous low level on a floating input. */
+            low(B,5);
+            delay_us(80);
+        }
+        gpio(B,5,4);
+    }
+    return up;
+}
+#include "vbus_probe.h"
+static vbus_probe_t vbus_probe;
+#endif
 
 /* Prepare the PLL before masking interrupts. APB1 stays at SYSCLK/2 so
    TIM2, TIM1 and USART1 all see SYSCLK. Never change a running PLL. */
@@ -176,6 +202,10 @@ static void store_preferences(void) {
 }
 #ifdef FLASH_PREFS
 #include "preference_flash.h"
+#ifdef CALC_STATE
+static void state_resumed(void) { calc_activity(&calc_power,ticks); }
+static bool state_transfer_busy(void) { return ram_transfer.stage!=RAM_IDLE; }
+#endif
 static bool key_sound;
 static void beep(unsigned duration);
 static void apply_values(pref_values_t v) {
@@ -492,6 +522,24 @@ static void command(const char *s) {
 #ifdef IDLE_MONITOR
     } else if (equal(s,"IDLE")) {
         report_idle();
+#ifdef IDLE_GUARD
+    } else if (equal(s,"IDLEWHY")) {
+        if (!idle_log.valid) append("NONE");
+        else {
+            append("AGE="); number(idle_log.age_ms/1000u,1);
+            append(" IDLE="); number(idle_log.last_idle_ms/1000u,1);
+            append(" KEY="); number(idle_log.last_key,1);
+            append(" HELD="); number(idle_log.longest_key,1);
+            append(" MS="); number(idle_log.longest_ms,1);
+        }
+#endif
+#endif
+#ifdef STRICT_WAKE
+    } else if (equal(s,"WAKE")) {
+        append("SRC="); number(wake_report.source,1);
+        append(" IRQ="); number(wake_report.pending,1);
+        append(" REJECT="); number(wake_report.rejected,1);
+        append(" ROW="); number(wake_report.last_reject,1);
 #endif
     } else if (equal(s,"POWER")) {
         append("MHz="); number(plan->mhz,1);
@@ -509,6 +557,15 @@ static void command(const char *s) {
     } else if (diag_query(s)) {
 #endif
         /* Already formatted. */
+#endif
+#ifdef VBUS_PROBE
+    } else if (equal(s,"USBPIN")) {
+        append("REF="); number(vbus_probe.reference,1);
+        append(" TEST="); number(vbus_probe.result,1);
+        append(" N="); number(vbus_probe.tests,1);
+        append(" GAP="); number(vbus_probe.longest,1);
+        append(" CR="); number((REG(B)>>20)&15,1);
+        append(" ODR="); number((REG(B+12)>>5)&1,1);
 #endif
     } else if (equal(s,"USBLOG")) {
         append("TRY="); number(usb_hist.attempts,1);
@@ -610,6 +667,25 @@ static void command(const char *s) {
         clock_view=false;
         command_ok();
 #ifdef FLASH_PREFS
+#ifdef CALC_STATE
+    } else if (equal(s,"STATE?")) {
+        const calc_record_t *last=has_rom ? state_latest(STATE_FLASH) : NULL;
+        append("S1="); number(last && (last->mask&1),1);
+        append(" S2="); number(last && (last->mask&2),1);
+        append(" BOOT="); number(last ? last->active : 0,1);
+        append(" ");
+        append(!has_rom ? "NO_ROM" : low_battery ? "LOW" :
+               !cpu.cycles || !cpu.run ? "INIT" : "READY");
+    } else if (!menu.page && !second_down && prefix(s,"STATE ")) {
+        unsigned action=prefix(s+6,"SAVE ") ? STATE_SAVE : prefix(s+6,"LOAD ") ? STATE_LOAD :
+                        prefix(s+6,"CLEAR ") ? STATE_CLEAR : STATE_NONE;
+        if (!action) goto error;
+        const char *slot=s+(action==STATE_CLEAR ? 12 : 11);
+        if ((*slot!='1' && *slot!='2') || slot[1]) goto error;
+        for (unsigned i=0;i<40;i++) if (down[i] || debounce[i]) goto error;
+        if (!change_state(*slot-'0',action)) goto error;
+        command_ok();
+#endif
     } else if (equal(s,"BEEP?")) {
         append(key_sound ? "ON" : "OFF");
     } else if (!menu.page && (equal(s,"BEEP ON") || equal(s,"BEEP OFF"))) {
@@ -780,7 +856,14 @@ static void scan_keys(void) {
 #endif
 #endif
             }
+#ifdef IDLE_GUARD
+            bool was_down=down[k];
+#endif
             debounce_key(down,debounce,k,pressed);
+#ifdef IDLE_GUARD
+            if ((was_down || down[k]) && (!down[k] || usb_link.phase==USB_OFF))
+                idle_key_sample(&idle_log,k,down[k],!was_down,ticks);
+#endif
         }
     }
     if (idle) {
@@ -803,6 +886,11 @@ static void io_init(bool keep_calc) {
     gpio(B,4,4);           /* S1 selects GND or 3V3 through R25 */
     sense_start=ticks-SENSE_INTERVAL_MS;
     gpio(B,1,0);
+#ifdef VBUS_PROBE
+    vbus_probe.waiting=false;
+    if (vbus_probe.result==PIN_HIGH) { high(B,5); gpio(B,5,8); }
+    else
+#endif
     gpio(B,5,4);
     parked=false;
     for (int i=6;i<16;i++) { high(B,i); gpio(B,i,6); }
@@ -924,6 +1012,9 @@ static void stop(bool calc_timeout) {
     if (!calc_timeout) memset(cpu.key_held,0,sizeof cpu.key_held);
     memset(fill,0,sizeof fill);
     idle_since=ticks;
+#ifdef IDLE_GUARD
+    idle_log.held_key=0; /* Stop discards the scan history. */
+#endif
     second_down=false;
     on_since=k1_since=off_pressed=0;
     sleep_requested=false;
@@ -932,7 +1023,11 @@ static void stop(bool calc_timeout) {
 
 /* CRC of the repository's documented 4 KiB raw ROM in the last flash pages. */
 static bool check_rom(void) {
+#ifdef CALC_STATE
+    return crc32_bytes(LI3301A_ROM,4096)==CALC_ROM_CRC;
+#else
     return crc32_bytes(LI3301A_ROM,4096)==0xb88af670u;
+#endif
 }
 
 #ifdef RAM_EXEC
@@ -984,6 +1079,9 @@ void reset(void) {
     rtc_start();
     has_rom=check_rom();
     li3301a_reset_at(&cpu,0,127,15);
+#ifdef CALC_STATE
+    if (has_rom) state_restore(STATE_FLASH,&cpu);
+#endif
     io_init(false);
     mode.high=read_pin(B,4);
     clock_view=select_clock(has_rom,mode.high);
@@ -1024,6 +1122,12 @@ void reset(void) {
         uart_poll();
         if (ticks!=last) {
             last=ticks;
+#ifdef VBUS_PROBE
+            /* Probe only on a configured host. No change to charger,
+               startup, loader, update or transient disconnect handling. */
+            vbus_observe(&vbus_probe,last,vbus && attached && configured &&
+                         !enter_loader && ram_transfer.stage==RAM_IDLE,usb_suspended);
+#endif
             scan_keys();
             if (tone_end && (int32_t)(ticks-tone_end)>=0) beep(0);
             service_battery();

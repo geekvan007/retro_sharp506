@@ -28,6 +28,14 @@ static void store_preferences(void) {writes++;}
 #endif
 static void set_brightness(void) {}
 #include "keypad.h"
+#ifdef CALC_STATE
+#include "calc_state.h"
+static calc_page_t state_pages[2];
+#define STATE_FLASH state_pages
+static bool low_battery, transfer_busy;
+static void state_resumed(void) {}
+static bool state_transfer_busy(void) { return transfer_busy; }
+#endif
 #include "controls.h"
 
 static void press(calc_key_t k) {key_event(k,true);key_event(k,false);}
@@ -154,6 +162,10 @@ static void test_settings(void) {
 #endif
 #ifdef FLASH_PREFS
     assert(menu.page==MENU_BEEP);
+    press(KEY_DIV);
+#endif
+#ifdef CALC_STATE
+    assert(menu.page==MENU_STATE);
     press(KEY_DIV);
 #endif
     assert(menu.page==MENU_SYNC);

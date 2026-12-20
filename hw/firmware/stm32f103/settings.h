@@ -5,11 +5,17 @@
 
 #ifdef FLASH_PREFS
 enum { KEY_TONE_MS=18 };
+#ifdef CALC_STATE
+enum { STATE_NONE, STATE_SAVE, STATE_LOAD, STATE_CLEAR };
+#endif
 #endif
 enum { ZONE_MIN=-12, ZONE_MAX=14, HOLD_2F_MS=1200, MENU_TIMEOUT=60000 };
 enum { MENU_OFF, MENU_LIGHT, MENU_ZONE, MENU_HOUR, MENU_MINUTE, MENU_SECOND, MENU_SYNC,
 #ifdef USER_AUTO_OFF
 #ifdef FLASH_PREFS
+#ifdef CALC_STATE
+       MENU_STATE,
+#endif
        MENU_BEEP,
 #endif
        MENU_CALC_OFF, MENU_CLOCK_OFF,
@@ -25,6 +31,9 @@ typedef struct {
     bool edited, waiting, no_pc, keyboard;
 #ifdef FLASH_PREFS
     bool sound, pc_edited, save_error;
+#ifdef CALC_STATE
+    uint8_t state_slot, state_action, state_mask, state_active;
+#endif
 #endif
 #ifdef USER_AUTO_OFF
     auto_off_t timeout;
@@ -71,6 +80,9 @@ static inline void menu_next(settings_menu_t *m, bool reverse) {
     if (reverse) m->page=m->page==MENU_LIGHT ? MENU_KEYPAD : m->page-1;
     else m->page=m->page==MENU_KEYPAD ? MENU_LIGHT : m->page+1;
     m->no_pc=false;
+#ifdef CALC_STATE
+    m->state_action=0;
+#endif
 #ifdef USER_AUTO_OFF
     m->entered=0;
 #endif
@@ -128,6 +140,26 @@ static inline void menu_frame(uint8_t out[13],const settings_menu_t *m,
         out[10]=0x79; out[11]=out[0]=0x50; /* Err */
         return;
     }
+#ifdef CALC_STATE
+    if (m->page==MENU_STATE) {
+        out[7]=0x6d; out[8]=out[10]=0x78; out[9]=0x77; /* StAt */
+        out[0]=digits[m->state_slot];
+        if (m->state_action==STATE_SAVE) {
+            out[2]=0x6d; out[3]=0x77; out[4]=0x3e; out[5]=0x79; /* SAVE */
+        } else if (m->state_action==STATE_LOAD) {
+            out[2]=0x38; out[3]=0x5c; out[4]=0x77; out[5]=0x5e; /* LoAd */
+        } else if (m->state_action==STATE_CLEAR) {
+            out[3]=0x39; out[4]=0x38; out[5]=0x50; /* CLr */
+        } else if (m->state_active==m->state_slot) {
+            out[2]=0x77; out[3]=0x3e; out[4]=0x78; out[5]=0x5c; /* Auto */
+        } else {
+            out[3]=0x3f;
+            if (m->state_mask & (1u<<(m->state_slot-1))) out[4]=0x54;
+            else out[4]=out[5]=0x71;
+        }
+        return;
+    }
+#endif
     if (m->page==MENU_BEEP) {
         out[7]=0x7c; out[8]=out[9]=0x79; out[10]=0x73; /* bEEP */
         out[3]=0x3f;

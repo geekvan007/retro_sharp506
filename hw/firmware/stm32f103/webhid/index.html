@@ -46,14 +46,34 @@
           <p id="idleHint"></p>
           <dl id="idleStats" hidden>
             <div><dt>Mode and timer</dt><dd id="idleMode"></dd></div>
+            <div hidden><dt>Awake / final idle</dt><dd id="idleAge"></dd></div>
+            <div hidden><dt>Last key pressed</dt><dd id="idleKey"></dd></div>
+            <div hidden><dt>Longest held key</dt><dd id="idleHeld"></dd></div>
             <div><dt>Longest idle in mode</dt><dd id="idlePeak"></dd></div>
             <div><dt>Auto / manual requests</dt><dd id="idleStops"></dd></div>
             <div><dt>Key presses / filtered pulses</dt><dd id="idleKeys"></dd></div>
-            <div><dt>Brief USB pulses</dt><dd id="idleUsb"></dd></div>
+            <div><dt>Brief VBUS pulses</dt><dd id="idleUsb"></dd></div>
             <div><dt>Mode changes</dt><dd id="idleChanges"></dd></div>
+          </dl>
+          <dl id="idlePower" hidden>
+            <div hidden><dt>Awake since boot</dt><dd id="awakeTime"></dd></div>
+            <div hidden><dt>Last battery clock</dt><dd id="batteryClock"></dd></div>
+            <div hidden><dt>PB5 high / low edges</dt><dd id="pb5Edges"></dd></div>
+            <div hidden><dt>Last PB5 high interval</dt><dd id="pb5Duration"></dd></div>
+            <div hidden><dt>Last accepted wake</dt><dd id="wakeSource"></dd></div>
+            <div hidden><dt>Rejected ROW1 checks</dt><dd id="wakeRejected"></dd></div>
+            <div hidden><dt>Last rejected contact</dt><dd id="wakeRow"></dd></div>
+            <div hidden><dt>Longest USB suspend</dt><dd id="suspendMax"></dd></div>
+            <div hidden><dt>PB5 active / suspend</dt><dd id="pinSample"></dd></div>
             <div hidden><dt>Stop exits since boot</dt><dd id="hwStops"></dd></div>
             <div hidden><dt>Last EXTI mask</dt><dd id="hwWake"></dd></div>
           </dl>
+          <p id="probeHint" hidden></p>
+          <details id="idleDetails">
+            <summary>Standby report</summary>
+            <textarea id="idleReport" aria-label="Standby report" rows="7" readonly spellcheck="false"></textarea>
+            <button id="copyIdle" type="button">Copy report</button>
+          </details>
         </div>
         <label class="keypad-test" hidden>Key test
           <input id="keypadTest" type="text" inputmode="decimal" maxlength="64"
@@ -120,6 +140,22 @@
           </div>
           <small id="timersHint">Connect a board running v1.2.11 or later.</small>
         </form>
+        <div id="calcStates" class="settings-block clock-settings">
+          <h2>Calculator saves</h2>
+          <div class="save-row" data-slot="1" role="group" aria-label="Slot 1">
+            <div><b>Slot 1</b><small>—</small></div>
+            <button data-op="SAVE" disabled>Save</button>
+            <button data-op="LOAD" disabled>Load</button>
+            <button data-op="CLEAR" disabled>Clear</button>
+          </div>
+          <div class="save-row" data-slot="2" role="group" aria-label="Slot 2">
+            <div><b>Slot 2</b><small>—</small></div>
+            <button data-op="SAVE" disabled>Save</button>
+            <button data-op="LOAD" disabled>Load</button>
+            <button data-op="CLEAR" disabled>Clear</button>
+          </div>
+          <small id="slotsHint">Connect a board running v1.2.19 or later.</small>
+        </div>
         <p id="feedback" role="status">Connect Retro 506 to view and change settings.</p>
       </section>
       <section class="update" id="updater" hidden>
@@ -218,6 +254,7 @@
       <ol>
         <li>Tap 2F or × to move forward, or ÷ to go back. Press + or − to adjust a value. Hold either key to repeat.</li>
         <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC), key sound (bEEP on v1.2.15+), auto power off (v1.2.11 or later) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>In v1.2.19 or later, press ÷ five times from br for StAt. Select 1 or 2. Press + to save, RM to load or − to clear. Press = to confirm or CE to cancel. The last saved or loaded slot starts automatically at power-up. If you clear it, the other saved slot takes over.</li>
         <li>From br, press ÷ four times to reach bEEP on v1.2.15 or later. Press + to preview and enable, − to mute and = to save.</li>
         <li>From br, press ÷ twice for the clock timer (CLoC) or three times for the calculator timer (CALC). Enter 1–999 minutes or 0 for OFF. Both default to 2 minutes. These timers run only on battery.</li>
         <li>On v1.2.12 or later, press ON/C once after a calculator timeout to continue where you left off. Release it and press it again to clear.</li>
