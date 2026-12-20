@@ -8,10 +8,10 @@
 <title>Retro 506 · WebHID Firmware</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=1210">
-<script defer src="protocol.js"></script>
-<link rel="stylesheet" href="releases.css?v=1212">
-<script defer src="releases.js?v=1212"></script>
-<script defer src="update.js?v=1210"></script>
+<script defer src="protocol.js?v=1218"></script>
+<link rel="stylesheet" href="releases.css?v=1218">
+<script defer src="releases.js?v=1218"></script>
+<script defer src="update.js?v=1218"></script>
 </head>
 <body>
 <header>
@@ -33,12 +33,12 @@
       </div>
       <div id="versions" role="group" aria-label="Firmware version"></div>
       <dl>
-        <div><dt>Package</dt><dd id="fileName">retro506-v1.2.9.r506</dd></div>
+        <div><dt>Package</dt><dd id="fileName">retro506-v1.2.18.r506</dd></div>
         <div><dt>Image size</dt><dd id="size">—</dd></div>
         <div><dt>CRC32</dt><dd id="crc">—</dd></div>
       </dl>
       <div class="files">
-        <a id="download" href="retro506-v1.2.9.r506" download>Download v1.2.9 ↓</a>
+        <a id="download" href="retro506-v1.2.18.r506" download>Download v1.2.18 ↓</a>
         <button id="choose" type="button">Choose file…</button>
         <input id="file" hidden type="file" accept=".r506">
       </div>
@@ -51,7 +51,7 @@
         <li><span>2</span><div><b>Enter update mode</b><small id="mode"></small></div></li>
         <li><span>3</span><div><b>Write and verify</b><small id="result"></small></div></li>
       </ol>
-      <p id="testInfo" hidden><b>Power test</b> · After verifying the update, unplug USB and set S1 to calculator mode. Compare idle current and active current at the same brightness. USB keeps the CPU at 72 MHz.</p>
+      <p id="testInfo" hidden></p>
       <div id="bar" hidden><progress value="0" max="100"></progress><output>0%</output></div>
       <p id="notice" role="status" aria-live="polite"></p>
       <button class="primary" id="action" disabled>Connect device</button>

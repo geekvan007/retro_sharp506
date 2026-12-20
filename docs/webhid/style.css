@@ -45,9 +45,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #19
 .actions button{white-space:nowrap}
 #meta{max-width:100%;overflow-wrap:anywhere}
 .controls button{flex:1;padding:7px 0;font-size:13px}
-#keypad{padding:0;border:0;background:none;font-size:13px}
-#keypad:after{display:inline-block;vertical-align:middle;margin-left:7px;margin-top:-2px;width:32px;height:18px;border-radius:18px;content:"";background:radial-gradient(circle at 9px 9px,#fff 6px,transparent 6.5px),#b0b4ab}
-#keypad[aria-checked=true]:after{background:radial-gradient(circle at 23px 9px,#fff 6px,transparent 6.5px),#147256}
+:is(#keypad,#keySound){padding:0;border:0;background:none;font-size:13px}
+:is(#keypad,#keySound):after{display:inline-block;vertical-align:middle;margin-left:7px;margin-top:-2px;width:32px;height:18px;border-radius:18px;content:"";background:radial-gradient(circle at 9px 9px,#fff 6px,transparent 6.5px),#b0b4ab}
+:is(#keypad,#keySound)[aria-checked=true]:after{background:radial-gradient(circle at 23px 9px,#fff 6px,transparent 6.5px),#147256}
 #drop{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;border:1.5px dashed #b5b8ae;min-height:158px;background:#f8f8f3;font-size:16px}
 #drop svg{margin-bottom:6px;color:var(--orange)}
 #drop.hover,#drop:hover:not(:disabled){border-color:#bc491f;background:#fff4e9}
@@ -129,6 +129,7 @@ nav button:disabled{opacity:.55}
 }
 @media(max-width:440px){.intro span{display:none}nav{gap:26px}.manual label{font-size:14px}.manual button{padding:10px 7px;font-size:13px}}
 @media(max-width:440px){.manual{grid-template-columns:minmax(0,1fr) auto}.manual label{grid-column:1/-1}}
+
 .links{display:flex;gap:22px;align-items:center}
 #otherPage{font-weight:600;color:#225e4b}
 #updater{gap:15px}
@@ -151,4 +152,52 @@ nav button:disabled{opacity:.55}
   .timer-row input[type=number]{padding:7px 5px}
   .auto-off h2{font-size:17px}
   #saveTimers{font-size:13px;padding:7px}
+}
+#idlePanel{border-top:1px solid var(--edge);padding-top:16px}
+#idleHint{margin:6px 0 0;color:var(--quiet);font-size:13px}
+#idleStats{margin-top:12px;gap:6px;font-size:13px}
+#idleStats>div{gap:10px}
+#idleStats dd{text-align:right;overflow-wrap:anywhere}
+#ramPanel p,#ramInfo{display:block;font-size:13px;color:var(--quiet);margin:12px 0;overflow-wrap:anywhere}
+#ramPanel button{padding:9px 12px}
+#ramInfo{margin-bottom:0;font-family:Consolas,monospace}
+#pcMap{margin-top:22px}
+.pc-layout{margin:16px 0 6px;border:1px solid var(--edge);background:#fffefa;border-radius:14px;padding:clamp(10px,2vw,22px)}
+.map-head,#lockStatus{display:flex;justify-content:space-between;align-items:center}
+.map-head{margin-bottom:15px}
+.map-head b{letter-spacing:-.3px;font-size:19px}
+.map-head span,.pc-layout small{font-size:13px;color:var(--quiet)}
+.pcb,.function-keys,.number-keys{display:grid;gap:8px}
+.pcb{grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:22px}
+.function-keys{grid-template-columns:repeat(3,minmax(0,1fr))}
+.number-keys{grid-template-columns:repeat(4,minmax(0,1fr))}
+.function-keys,.number-keys{grid-template-rows:repeat(6,62px)}
+.pcb [data-key]{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f3f3ed;border:1px solid #e1e2da;box-shadow:0 2px #dbdcd3}
+.pcb b{font:600 17px/1.35 Consolas,monospace}
+.pcb span{font-size:12px;color:#555c59;line-height:1.45;text-align:center}
+.pcb .local{background:#fff0e5;color:#ab380e}
+.pcb .media{background:#eaf5f0;color:#155741}
+.pcb .lock{background:#eef3fa;color:#234675}
+.pcb .lock.lit{color:#fff;background:#146248}
+.pcb .lock.lit span{color:inherit}
+.pcb .enter{grid-row:span 2}
+.pcb .zero{grid-column:span 2}
+.pcb [data-key].pressed{outline:3px solid var(--orange);outline-offset:-2px}
+.lamp-guide{display:flex;gap:24px;align-items:center;border-top:1px solid var(--edge);padding:14px 0;margin-top:18px;font-size:14px}
+.lamp-guide [data-lock]{display:flex;align-items:center;white-space:nowrap;line-height:1.75}
+.lamp-guide b{font:600 14px Consolas,monospace;min-width:55px}
+.lamp-guide p{max-width:520px}
+#lockStatus{margin-top:10px;color:#dad8ce;font:12px Consolas,monospace}
+[data-lock]:not(.lock):before{content:"";display:inline-block;background:#91958f;margin-right:7px;width:8px;height:8px;border-radius:50%}
+[data-lock].lit:not(.lock):before{background:#2ec680;box-shadow:0 0 0 2px #2ec68026}
+@media(max-width:720px){
+  .pcb{grid-template-columns:1fr;gap:16px}
+  .lamp-guide{display:block}
+  .lamp-guide p{margin-top:9px}
+  .map-head{flex-wrap:wrap;gap:4px 14px}
+  .function-keys,.number-keys{gap:5px;grid-template-rows:repeat(6,58px)}
+}
+@media(max-width:430px){
+  .pcb span{font-size:10px;overflow-wrap:anywhere}
+  #lockStatus{font-size:10px}
 }

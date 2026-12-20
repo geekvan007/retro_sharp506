@@ -3,9 +3,13 @@
 const Releases=(()=>{
   const base=new URL('.',document.currentScript.src);
   const versions=[
-    {version:'1.2.9',label:'Stable',sha:'78a3ddf88fcf43a1a7d9a19d668a9001e6dea7f6a5c41abf1a7859363085739f'},
-    {version:'1.2.10',label:'Power test',sha:'33003e11d37f718617537ebd518a8f419d42b8020cde155bf96775df648d7ae1'},
-    {version:'1.2.12',label:'Wake test',sha:'ca58486078f19edd48255afa003800986a0f5e2f78a964fa75e2eb5ce1064ad5'}
+    {version:'1.2.18',label:'Latest',sha:'01e1eca714b0e6569a437b09b24b118594c6e96e946d2922c95b5b8ecc021e18',
+     note:'Clock mode keeps showing the time while you type. Try the lock lights and media keys. M+ lowers volume and RM raises it.'},
+    {version:'1.2.12',label:'Wake test',sha:'ca58486078f19edd48255afa003800986a0f5e2f78a964fa75e2eb5ce1064ad5',
+     note:'Set a calculator timer in Device controls. Unplug USB and let the calculator time out. Press ON/C once to resume, then release and press again to clear.'},
+    {version:'1.2.10',label:'Power test',sha:'33003e11d37f718617537ebd518a8f419d42b8020cde155bf96775df648d7ae1',
+     note:'After the update, unplug USB and set S1 to calculator mode. Compare idle and active current at the same brightness. USB keeps the CPU at 72 MHz.'},
+    {version:'1.2.9',label:'Stable',sha:'78a3ddf88fcf43a1a7d9a19d668a9001e6dea7f6a5c41abf1a7859363085739f'}
   ];
   const picker=document.getElementById('versions');
   const download=document.getElementById('download');
@@ -20,19 +24,12 @@ const Releases=(()=>{
     download.hidden=custom;
     download.href=new URL('retro506-v'+current.version+'.r506',base);
     download.textContent='Download v'+current.version+' ↓';
-    const test=current!==versions[0];
     const info=document.getElementById('testInfo');
-    info.hidden=custom || !test;
-    if(test) {
-      const title=document.createElement('b');
-      title.textContent=current.label;
-      info.replaceChildren(title,current===versions[2]
-        ? ' · Set separate timers in Device controls. After verifying the update, unplug USB and let the calculator time out. Press ON/C once to resume, then release and press again to clear.'
-        : ' · After verifying the update, unplug USB and set S1 to calculator mode. Compare idle current and active current at the same brightness. USB keeps the CPU at 72 MHz.');
-    }
-    if(test) url.searchParams.set('version',current.version);
-    else url.searchParams.delete('version');
-    other.search=test?'?version='+current.version:'';
+    info.hidden=custom || !current.note;
+    info.textContent=current.note || '';
+    if(current===versions[0]) url.searchParams.delete('version');
+    else url.searchParams.set('version',current.version);
+    other.search='?version='+current.version;
     url.hash=location.hash;
     history.replaceState(null,'',url);
   }

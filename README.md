@@ -72,17 +72,20 @@ For the calculator, run `python build.py --test --rom ../../../simulator/li3301a
 
 ### WebHID controls and recovery
 
-**[Device controls](https://geekvan007.github.io/retro_sharp506/webhid/)** · **[Quick updater](https://geekvan007.github.io/retro_sharp506/firmware/)** · [Try v1.2.10 for calculator power testing](https://geekvan007.github.io/retro_sharp506/firmware/?version=1.2.10)
+**[Device controls](https://geekvan007.github.io/retro_sharp506/webhid/)** · **[Quick updater](https://geekvan007.github.io/retro_sharp506/firmware/)** · [Install v1.2.18](https://geekvan007.github.io/retro_sharp506/firmware/?version=1.2.18)
 
 | Firmware | Download | Use |
 |---|---|---|
-| v1.2.9 | [Stable package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.9.r506) | Default on both pages |
+| v1.2.18 | [Latest package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.18.r506) | Default on both pages. Keeps the clock visible in automatic PC mode and adds lock indicators, media controls, key sound and saved settings. |
+| v1.2.9 | [Stable package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.9.r506) | Previous stable version |
 | v1.2.10 | [Power test package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.10.r506) | Battery calculator mode drops to 12 MHz while waiting for input and returns to 72 MHz on key activity |
 | v1.2.12 | [Wake test package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.12.r506) | Adds separate calculator and clock timers. Press ON/C once after a calculator timeout to resume, then release and press again to clear. |
 
 The hosted updater works with the 3 KiB R506HID2 loader on Retro 506 v1.2B and v1.3C. It preserves the installed calculator ROM. Set S1 to clock mode before connecting in desktop Chrome or Edge. Allow **Retro 506 Loader** when prompted. In calculator mode the USB connection can fail to return after a verified write. Wait 45 seconds, keep the battery connected, unplug USB for 10 seconds, then reconnect and verify the version before considering another write.
 
-[Install the v1.2.12 test package](https://geekvan007.github.io/retro_sharp506/firmware/?version=1.2.12) and open **Settings → Auto power off** in [Device controls](https://geekvan007.github.io/retro_sharp506/webhid/?version=1.2.12). Choose 1–999 minutes or **Never** for each mode and click **Save timers**. Both start at 2 minutes and apply only on battery. On the board, hold **2F** until `br` appears. Press **÷** twice for `CLoC` (clock) or three times for `CALC` (calculator). Enter minutes or **0** to disable the selected timer, then press **=** to save.
+On v1.2.12 or later, open **Settings → Auto power off** in [Device controls](https://geekvan007.github.io/retro_sharp506/webhid/?version=1.2.18). Choose 1–999 minutes or **Never** for each mode and click **Save timers**. Both start at 2 minutes and apply only on battery. On the board, hold **2F** until `br` appears. Press **÷** twice for `CLoC` (clock) or three times for `CALC` (calculator). Enter minutes or **0** to disable the selected timer, then press **=** to save.
+
+In v1.2.18, K1, K2 and x² toggle Caps Lock, Num Lock and Scroll Lock. Their indicators run from top to bottom on the LED board. M+ lowers the volume and RM raises it. Open the **PC key map** in Device controls to see the full layout. The **Firmware** tab also supports [running a trusted program in RAM](hw/firmware/stm32f103/README.md#run-a-trusted-sram-program).
 
 Use **Device controls** to adjust brightness, sync the clock, test the keypad or install a package. To measure battery current on v1.2.10 or later, finish the update, disconnect USB, SWD and UART, and move S1 to calculator mode. Compare at the same brightness and with the same digits displayed. Reconnecting USB restores 72 MHz. The **Last battery clock** field reports the last speed sampled before reconnecting.
 

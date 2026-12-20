@@ -129,6 +129,7 @@ async function choose(file,item) {
   if(file.size>api.limit+28) throw Error('File too large.');
   const candidate=api.parse(new Uint8Array(await file.arrayBuffer()));
   if(candidate.overlapsROM) throw Error('Package would overwrite the calculator ROM.');
+  if(candidate.overlapsSettings) throw Error('Package would overwrite saved settings. Use Device controls to review this file.');
   pkg=candidate;
   display(api.version(pkg.version));
   label('size',pkg.size.toLocaleString('en-US')+' B');
