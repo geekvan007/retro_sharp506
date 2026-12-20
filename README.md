@@ -78,10 +78,13 @@ For the calculator, run `python build.py --test --rom ../../../simulator/li3301a
 |---|---|---|
 | v1.2.9 | [Stable package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.9.r506) | Default on both pages |
 | v1.2.10 | [Power test package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.10.r506) | Battery calculator mode drops to 12 MHz while waiting for input and returns to 72 MHz on key activity |
+| v1.2.12 | [Wake test package](https://geekvan007.github.io/retro_sharp506/firmware/retro506-v1.2.12.r506) | Adds separate calculator and clock timers. Press ON/C once after a calculator timeout to resume, then release and press again to clear. |
 
 The hosted updater works with the 3 KiB R506HID2 loader on Retro 506 v1.2B and v1.3C. It preserves the installed calculator ROM. Set S1 to clock mode before connecting in desktop Chrome or Edge. Allow **Retro 506 Loader** when prompted. In calculator mode the USB connection can fail to return after a verified write. Wait 45 seconds, keep the battery connected, unplug USB for 10 seconds, then reconnect and verify the version before considering another write.
 
-Use **Device controls** to adjust brightness, sync the clock, test the keypad or install either package. To measure battery current on v1.2.10, finish the update, disconnect USB, SWD and UART, and move S1 to calculator mode. Compare at the same brightness and with the same digits displayed. Reconnecting USB restores 72 MHz. The **Last battery clock** field reports the last speed sampled before reconnecting.
+[Install the v1.2.12 test package](https://geekvan007.github.io/retro_sharp506/firmware/?version=1.2.12) and open **Settings → Auto power off** in [Device controls](https://geekvan007.github.io/retro_sharp506/webhid/?version=1.2.12). Choose 1–999 minutes or **Never** for each mode and click **Save timers**. Both start at 2 minutes and apply only on battery. On the board, hold **2F** until `br` appears. Press **÷** twice for `CLoC` (clock) or three times for `CALC` (calculator). Enter minutes or **0** to disable the selected timer, then press **=** to save.
+
+Use **Device controls** to adjust brightness, sync the clock, test the keypad or install a package. To measure battery current on v1.2.10 or later, finish the update, disconnect USB, SWD and UART, and move S1 to calculator mode. Compare at the same brightness and with the same digits displayed. Reconnecting USB restores 72 MHz. The **Last battery clock** field reports the last speed sampled before reconnecting.
 
 To run the controls on a local server, follow these steps.
 

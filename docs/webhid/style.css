@@ -113,6 +113,8 @@ nav button:disabled{opacity:.55}
 #feedback:not([class]),#feedback[class=""]{color:var(--quiet)}
 .device dl{gap:14px}
 .device .controls{margin-top:auto}
+@media(min-width:801px){.device{align-self:start}}
+@media(min-width:801px) and (min-height:710px){.device{position:sticky;top:16px}}
 .device .dark{margin-top:0}
 #keys{margin-top:22px;margin-bottom:18px}
 #menuWarning{font-size:14px;line-height:1.6;color:#923611}
@@ -134,3 +136,19 @@ nav button:disabled{opacity:.55}
 #updater #drop svg{height:25px;margin:0}
 #download{font-weight:600;color:#225e4b}
 @media(max-width:500px){.links a:last-child{display:none}}
+
+.auto-off{border-top:1px solid var(--edge);padding-top:16px}
+#saveTimers{padding:7px 13px}
+.timer-row{display:grid;grid-template-columns:minmax(85px,1fr) 85px 40px 86px;align-items:center;gap:8px}
+.timer-row input[type=number]{width:100%;min-width:0;border:1px solid #c5c9c1;border-radius:7px;padding:7px 9px;color:inherit;background:#fff;font:16px Consolas,monospace}
+.timer-row input[type=number]:disabled{background:#f8f8f4;color:#757a72}
+.timer-row span{font-size:14px;color:var(--quiet)}
+.timer-row label:last-child{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.timer-row input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:#c74616}
+@media(max-width:480px){
+  footer{gap:10px;flex-wrap:wrap}
+  .timer-row{grid-template-columns:1fr 64px 28px 68px;gap:5px;font-size:14px}
+  .timer-row input[type=number]{padding:7px 5px}
+  .auto-off h2{font-size:17px}
+  #saveTimers{font-size:13px;padding:7px}
+}

@@ -8,11 +8,11 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="../firmware/icon.svg" type="image/svg+xml">
   <title>Retro 506 · Device control</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="../firmware/releases.css">
+  <link rel="stylesheet" href="style.css?v=1212">
+  <link rel="stylesheet" href="../firmware/releases.css?v=1212">
   <script defer src="../firmware/protocol.js"></script>
-  <script defer src="../firmware/releases.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="../firmware/releases.js?v=1212"></script>
+  <script defer src="app.js?v=1212"></script>
 </head>
 <body>
   <header>
@@ -84,6 +84,25 @@
           </div>
           <small>Sync sets the time and time zone. Changing just the zone converts the displayed time.</small>
         </div>
+        <form class="settings-block auto-off" id="autoOff">
+          <div class="heading">
+            <h2>Auto power off</h2>
+            <button type="submit" id="saveTimers" disabled>Save timers</button>
+          </div>
+          <div class="timer-row">
+            <label for="calcMinutes">Calculator</label>
+            <input id="calcMinutes" type="number" inputmode="numeric" min="1" max="999" step="1" required disabled aria-label="Calculator idle minutes">
+            <span>min</span>
+            <label><input id="calcNever" type="checkbox" disabled> Never</label>
+          </div>
+          <div class="timer-row">
+            <label for="clockMinutes">Clock</label>
+            <input id="clockMinutes" type="number" inputmode="numeric" min="1" max="999" step="1" required disabled aria-label="Clock idle minutes">
+            <span>min</span>
+            <label><input id="clockNever" type="checkbox" disabled> Never</label>
+          </div>
+          <small id="timersHint">Connect a board running v1.2.11 or later.</small>
+        </form>
         <p id="feedback" role="status">Connect Retro 506 to view and change settings.</p>
       </section>
       <section class="update" id="updater" hidden>
@@ -110,12 +129,14 @@
         </div>
       </section>
     </div>
-    <p id="upgradeNote" class="note" hidden>Set S1 to clock mode before upgrading. Keep the board powered. Both listed packages preserve the calculator ROM. If the application does not reconnect after 45 seconds, leave the battery connected, unplug USB for 10 seconds and reconnect to verify the version.</p>
+    <p id="upgradeNote" class="note" hidden>Set S1 to clock mode before upgrading. Keep the board powered. All listed packages preserve the calculator ROM. If the application does not reconnect after 45 seconds, leave the battery connected, unplug USB for 10 seconds and reconnect to verify the version.</p>
     <details id="keys">
       <summary>Key guide · Hold 2F for 1.2 seconds to open settings</summary>
       <ol>
         <li>Tap 2F or × to move forward, or ÷ to go back. Press + or − to adjust a value. Hold either key to repeat.</li>
-        <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC), auto power off (v1.2.11 or later) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>From br, press ÷ twice for the clock timer (CLoC) or three times for the calculator timer (CALC). Enter 1–999 minutes or 0 for OFF. Both default to 2 minutes. These timers run only on battery.</li>
+        <li>On v1.2.12 or later, press ON/C once after a calculator timeout to continue where you left off. Release it and press it again to clear.</li>
         <li>Press = to save and exit. Press ON/C or CE to cancel, or wait 60 seconds. Brightness starts at 5% and changes in 5% steps.</li>
         <li>Keep this page connected and press = on SYnC. The device uses the computer time and whole-hour UTC offset. For fractional offsets it keeps its own zone. If you see no PC, reconnect and retry. Sync again after a daylight saving change.</li>
         <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. The display reads PC when active. Press ON/C to exit. The keypad starts off after each restart. Clock sync and updates work with it off.</li>
@@ -123,10 +144,19 @@
         <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
       </ol>
     </details>
+    <details id="wakeGuide">
+      <summary>How do I test calculator wake on v1.2.12?</summary>
+      <ol>
+        <li>Set S1 to clock mode for the update. Select v1.2.12 in Firmware and follow the prompts. Check that Device shows v1.2.12.</li>
+        <li>In Settings, set the Calculator timer to 1 minute and click Save timers. Unplug USB and switch S1 to calculator mode.</li>
+        <li>Enter 12 + 3 = and wait for the display to turn off. Press ON/C once. The display should still show 15.</li>
+        <li>Press + 4 = to get 19. Press ON/C again to clear. Restore your preferred timer when finished.</li>
+      </ol>
+    </details>
     <details id="powerGuide">
       <summary>How do I check the power test firmware?</summary>
       <ol>
-        <li>Install v1.2.10 from Firmware. Once verified, unplug USB and move S1 to calculator mode. Keep the same brightness and display contents for current comparisons.</li>
+        <li>Install v1.2.10 or later from Firmware. Once verified, unplug USB and move S1 to calculator mode. Keep the same brightness and display contents for current comparisons.</li>
         <li>Measure battery current with USB, SWD and UART disconnected. The CPU runs at 72 MHz during calculations and drops to 12 MHz while waiting for input. The display stays on.</li>
         <li>After a few idle seconds, reconnect USB and click Connect device. Last battery clock shows the last speed recorded before USB power returned. A dash means there is no sample. This value does not measure current.</li>
       </ol>

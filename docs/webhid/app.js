@@ -39,7 +39,69 @@ function panel(upgrade) {
 }
 $('showSettings').onclick=()=>panel(false);
 $('showUpdate').onclick=()=>panel(true);
+const timerModes=['calc','clock'];
+function timerControls(app) {
+  const supportedTimers=app && session.state.version>=0x01020b;
+  const locked=!supportedTimers || !session.timers || session.menu || busy;
+  $('saveTimers').disabled=locked || !session.timersDirty;
+  for(const mode of timerModes) {
+    const minutes=$(mode+'Minutes'), never=$(mode+'Never');
+    if(!supportedTimers) { minutes.value=''; never.checked=false; }
+    never.disabled=locked;
+    minutes.disabled=locked || never.checked;
+  }
+  $('timersHint').textContent=!app?'Connect a board running v1.2.11 or later.':
+    !supportedTimers?'Select v1.2.12 in Firmware to enable these timers.':
+    !session.timers?'Waiting for timer settings. Click Refresh to retry.':
+    'Battery only · 1–999 minutes. Never keeps the display on until you press OFF.';
+}
+async function readTimers(c,force) {
+  if (c.state.version<0x01020b || c.menu) return;
+  if (!force && (c.timersDirty || Date.now()-(c.timerRead || 0)<5000)) return;
+  c.timerRead=Date.now();
+  const text=await sendText('AUTO_OFF');
+  if(session!==c) return;
+  const match=/^CALC=(\d{1,3}) CLOCK=(\d{1,3})$/.exec(text);
+  if(!match) {
+    c.timers=null;
+    timerControls(true);
+    throw Error('Could not read auto power off settings. Click Refresh to retry.');
+  }
+  c.timers=match.slice(1).map(Number);
+  if(!c.timersDirty) {
+    timerModes.forEach((mode,i)=>{
+      $(mode+'Never').checked=c.timers[i]===0;
+      $(mode+'Minutes').value=c.timers[i] || '';
+    });
+  }
+  timerControls(true);
+}
+$('autoOff').oninput=e=>{
+  if(!session?.timers || busy || session.menu) return;
+  const mode=timerModes.find(m=>e.target.id===m+'Never');
+  if(mode && !e.target.checked && !$(mode+'Minutes').value)
+    $(mode+'Minutes').value=session.timers[timerModes.indexOf(mode)] || 2;
+  session.timersDirty=true;
+  timerControls(true);
+};
+$('autoOff').onsubmit=e=>{
+  e.preventDefault();
+  if($('saveTimers').disabled) return;
+  const wanted=timerModes.map(mode=>$(mode+'Never').checked?0:$(mode+'Minutes').valueAsNumber);
+  task(async()=>{
+    const c=session;
+    if(wanted.some((n,i)=>!Number.isInteger(n) || (n<1 && !$(timerModes[i]+'Never').checked) || n>999)) throw Error('Enter whole minutes from 1 to 999, or choose Never.');
+    if(!c?.timers || c.menu || await sendText('AUTO_OFF '+wanted.join(' '))!=='OK') throw Error('Close the device menu and try saving again.');
+    if(session!==c) throw Error('Reconnect the board to verify the timers.');
+    c.timersDirty=false;
+    await readTimers(c,true);
+    if(session!==c || wanted.some((n,i)=>c.timers[i]!==n)) throw Error('The saved timers did not match. Refresh the board.');
+    note('Auto power off settings saved and verified.','good');
+  });
+};
+
 function preferenceControls(app) {
+  timerControls(app);
   const locked=!app || busy || session.menu;
   $('showSettings').disabled=writing || !!session?.state?.loader || !!waiting;
   $('showUpdate').disabled=writing;
@@ -73,6 +135,9 @@ async function readPreferences(r,force) {
     c.zone=Number(offset);
     c.zoneRead=Date.now();
   }
+  if (session!==c) return;
+  if (wasInMenu && !c.menu) c.timersDirty=false;
+  await readTimers(c,force || (wasInMenu && !c.menu));
   if (session!==c) return;
   const current=clockText(r[6],r[7],r[8]);
   $('currentTime').textContent=c.rtc?displayTime(current):'HH-MM-SS';
