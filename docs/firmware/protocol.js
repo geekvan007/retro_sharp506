@@ -31,7 +31,7 @@ const Retro506 = (() => {
     check(word(body,28)===size && word(body,32)===v && word(body,36)===crc &&
           word(body,40)===0x36303552 &&
           crc32(body.subarray(44),crc32(body.subarray(0,36)))===crc,'Application CRC32 mismatch');
-    return {header,body,version:v,size,crc,overlapsSettings:size>limit-6144,overlapsROM:size>limit-4096};
+    return {header,body,version:v,size,crc,overlapsState:size>limit-8192,overlapsSettings:size>limit-6144,overlapsROM:size>limit-4096};
   }
   async function request(exchange, op, offset=0, payload=new Uint8Array()) {
     const tx = new Uint8Array(64);

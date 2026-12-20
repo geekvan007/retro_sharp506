@@ -8,11 +8,11 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="../firmware/icon.svg" type="image/svg+xml">
   <title>Retro 506 · Device control</title>
-  <link rel="stylesheet" href="style.css?v=1218">
-  <link rel="stylesheet" href="../firmware/releases.css?v=1218">
-  <script defer src="../firmware/protocol.js?v=1218"></script>
-  <script defer src="../firmware/releases.js?v=1218"></script>
-  <script defer src="app.js?v=1218"></script>
+  <link rel="stylesheet" href="style.css?v=1221">
+  <link rel="stylesheet" href="../firmware/releases.css?v=1221">
+  <script defer src="../firmware/protocol.js?v=1221"></script>
+  <script defer src="../firmware/releases.js?v=1221"></script>
+  <script defer src="app.js?v=1221"></script>
 </head>
 <body>
   <header>
@@ -51,14 +51,33 @@
           <p id="idleHint"></p>
           <dl id="idleStats" hidden>
             <div><dt>Mode and timer</dt><dd id="idleMode"></dd></div>
+            <div hidden><dt>Awake / final idle</dt><dd id="idleAge"></dd></div>
+            <div hidden><dt>Last key pressed</dt><dd id="idleKey"></dd></div>
+            <div hidden><dt>Longest held key</dt><dd id="idleHeld"></dd></div>
             <div><dt>Longest idle in mode</dt><dd id="idlePeak"></dd></div>
             <div><dt>Auto / manual requests</dt><dd id="idleStops"></dd></div>
             <div><dt>Key presses / filtered pulses</dt><dd id="idleKeys"></dd></div>
-            <div><dt>Brief USB pulses</dt><dd id="idleUsb"></dd></div>
+            <div><dt>Brief VBUS pulses</dt><dd id="idleUsb"></dd></div>
             <div><dt>Mode changes</dt><dd id="idleChanges"></dd></div>
+          </dl>
+          <dl id="idlePower" hidden>
+            <div hidden><dt>Awake since boot</dt><dd id="awakeTime"></dd></div>
+            <div hidden><dt>PB5 high / low edges</dt><dd id="pb5Edges"></dd></div>
+            <div hidden><dt>Last PB5 high interval</dt><dd id="pb5Duration"></dd></div>
+            <div hidden><dt>Last accepted wake</dt><dd id="wakeSource"></dd></div>
+            <div hidden><dt>Rejected ROW1 checks</dt><dd id="wakeRejected"></dd></div>
+            <div hidden><dt>Last rejected contact</dt><dd id="wakeRow"></dd></div>
+            <div hidden><dt>Longest USB suspend</dt><dd id="suspendMax"></dd></div>
+            <div hidden><dt>PB5 active / suspend</dt><dd id="pinSample"></dd></div>
             <div hidden><dt>Stop exits since boot</dt><dd id="hwStops"></dd></div>
             <div hidden><dt>Last EXTI mask</dt><dd id="hwWake"></dd></div>
           </dl>
+          <p id="probeHint" hidden></p>
+          <details id="idleDetails">
+            <summary>Standby report</summary>
+            <textarea id="idleReport" aria-label="Standby report" rows="7" readonly spellcheck="false"></textarea>
+            <button id="copyIdle" type="button">Copy report</button>
+          </details>
         </div>
         <label class="keypad-test" hidden>Key test
           <input id="keypadTest" type="text" inputmode="decimal" maxlength="64"
@@ -125,6 +144,22 @@
           </div>
           <small id="timersHint">Connect a board running v1.2.11 or later.</small>
         </form>
+        <div id="calcStates" class="settings-block clock-settings">
+          <h2>Calculator saves</h2>
+          <div class="save-row" data-slot="1" role="group" aria-label="Slot 1">
+            <div><b>Slot 1</b><small>—</small></div>
+            <button data-op="SAVE" disabled>Save</button>
+            <button data-op="LOAD" disabled>Load</button>
+            <button data-op="CLEAR" disabled>Clear</button>
+          </div>
+          <div class="save-row" data-slot="2" role="group" aria-label="Slot 2">
+            <div><b>Slot 2</b><small>—</small></div>
+            <button data-op="SAVE" disabled>Save</button>
+            <button data-op="LOAD" disabled>Load</button>
+            <button data-op="CLEAR" disabled>Clear</button>
+          </div>
+          <small id="slotsHint">Connect a board running v1.2.19 or later.</small>
+        </div>
         <p id="feedback" role="status">Connect Retro 506 to view and change settings.</p>
       </section>
       <section class="update" id="updater" hidden>
@@ -226,6 +261,7 @@
       <ol>
         <li>Tap 2F or × to move forward, or ÷ to go back. Press + or − to adjust a value. Hold either key to repeat.</li>
         <li>The menu shows brightness (br), UTC offset (UtC), hours, minutes, seconds, clock sync (SYnC), key sound (bEEP on v1.2.15+), auto power off (v1.2.11 or later) and the USB keypad (PC). The selected digits blink. UTC offsets change in one-hour steps. A minus sign marks negative offsets.</li>
+        <li>In v1.2.19 or later, press ÷ five times from br for StAt. Select 1 or 2. Press + to save, RM to load or − to clear. Press = to confirm or CE to cancel. The last saved or loaded slot starts automatically at power-up. If you clear it, the other saved slot takes over.</li>
         <li>From br, press ÷ four times to reach bEEP on v1.2.15 or later. Press + to preview and enable, − to mute and = to save.</li>
         <li>From br, press ÷ twice for the clock timer (CLoC) or three times for the calculator timer (CALC). Enter 1–999 minutes or 0 for OFF. Both default to 2 minutes. These timers run only on battery.</li>
         <li>On v1.2.12 or later, press ON/C once after a calculator timeout to continue where you left off. Release it and press it again to clear.</li>
@@ -234,6 +270,16 @@
         <li>From br, press ÷ to jump to PC. Press + for PC ON or − for PC OFF, then = to confirm. On v1.2.15 or later, clock mode enables the keypad when USB connects to a computer. From v1.2.16, the LED clock keeps running while you type. ON/C disables the keypad until you reconnect or return to clock mode. Enabling the keypad manually after exiting shows PC. Clock sync and updates work with it off.</li>
         <li>Click Key test or open a text editor and press 123 on the device. When the display reads PC, the dot beside P flashes when the USB host acknowledges a key report. From v1.2.17 the three lamps follow the host lock state. Earlier versions show Num Lock as a dot beside C.</li>
         <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
+      </ol>
+    </details>
+    <details id="wakeTest">
+      <summary>How do I test standby and wake on v1.2.21?</summary>
+      <ol>
+        <li>Set S1 to clock mode for the update. After reconnecting, check that Device shows v1.2.21.</li>
+        <li>In Settings, set the Calculator timer to 1 minute and click Save timers. Switch S1 to calculator mode, disconnect USB and enter 12 + 3 =. Leave the keys untouched for 70 seconds.</li>
+        <li>When the display goes dark, tap F↔E. It should stay dark. If it does, press ON/C once and check that 15 returns. If F↔E lights the display, reconnect USB before pressing any more keys.</li>
+        <li>Keep the battery connected. Click Connect device and open Last battery session → Standby report → Copy report. A key that produces no interrupt leaves no rejection record. Resetting the board clears the report.</li>
+        <li>Restore your usual timer when finished. Calculator saves are optional. You can run this test without saving or clearing either slot.</li>
       </ol>
     </details>
     <details id="wakeGuide">

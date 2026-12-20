@@ -3,7 +3,9 @@
 const Releases=(()=>{
   const base=new URL('.',document.currentScript.src);
   const versions=[
-    {version:'1.2.18',label:'Latest',sha:'01e1eca714b0e6569a437b09b24b118594c6e96e946d2922c95b5b8ecc021e18',
+    {version:'1.2.21',label:'Test build',sha:'b3e2efd7071ea1f9364f9c60229dd9a507d4ff97c75f9cf86d04f68664e7160a',
+     note:'Set S1 to clock mode before updating. This test build adds two save slots and a wake report. After testing F↔E on battery, open Settings and copy the standby report.'},
+    {version:'1.2.18',label:'Previous',sha:'01e1eca714b0e6569a437b09b24b118594c6e96e946d2922c95b5b8ecc021e18',
      note:'Clock mode keeps showing the time while you type. Try the lock lights and media keys. M+ lowers volume and RM raises it.'},
     {version:'1.2.12',label:'Wake test',sha:'ca58486078f19edd48255afa003800986a0f5e2f78a964fa75e2eb5ce1064ad5',
      note:'Set a calculator timer in Device controls. Unplug USB and let the calculator time out. Press ON/C once to resume, then release and press again to clear.'},

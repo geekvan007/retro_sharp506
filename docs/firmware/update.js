@@ -130,13 +130,14 @@ async function choose(file,item) {
   const candidate=api.parse(new Uint8Array(await file.arrayBuffer()));
   if(candidate.overlapsROM) throw Error('Package would overwrite the calculator ROM.');
   if(candidate.overlapsSettings) throw Error('Package would overwrite saved settings. Use Device controls to review this file.');
+  if(candidate.overlapsState) throw Error('Package would overwrite calculator saves. Use Device controls to review this file.');
   pkg=candidate;
   display(api.version(pkg.version));
   label('size',pkg.size.toLocaleString('en-US')+' B');
   label('crc',api.hex(pkg.crc));
   label('fileName',file.name);
   if (!supported) say('Use desktop Chrome or Edge over HTTPS.',true);
-  else say(!item?'Use only a trusted local file.':'Package verified. Your calculator ROM will be preserved.');
+  else say(!item?'Use only a trusted local file.':'Package verified. Calculator saves, settings and ROM will be preserved.');
 }
 async function closeDevice(){
   const old=session;

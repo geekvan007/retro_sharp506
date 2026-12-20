@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const api = Retro506;
+if (location.hash==='#wakeTest') $('wakeTest').open=true;
 const names = ['Retro 506','Retro 506 Loader'];
 const filters = [1,2].map(productId => ({vendorId:0x1209,productId,usagePage:0xff00,usage:1}));
 const supported = !!navigator.hid && window.isSecureContext;
@@ -124,7 +125,68 @@ $('keySound').onclick=()=>task(async()=>{
   if (session?.sound!==on) throw Error('Could not verify the sound setting. Click Refresh.');
   note(on?'Key sound enabled and saved.':'Key sound muted and saved.','good');
 });
+function saveControls(app) {
+  const supported=app && session.state.version>=0x010213;
+  const slots=supported && session.slots;
+  const locked=busy || !slots || session.menu || ['LOW','NO_ROM'].includes(slots.status);
+  for (const row of document.querySelectorAll('#calcStates [data-slot]')) {
+    const n=Number(row.dataset.slot);
+    const active=slots && slots.boot===n, present=slots && slots.saved[n];
+    row.classList.toggle('startup',!!active);
+    row.querySelector('small').textContent=!slots?'—':active?'At startup':present?'Saved':'Empty';
+    for (const button of row.querySelectorAll('button')) {
+      const save=button.dataset.op==='SAVE';
+      button.disabled=!!(locked || (save ? slots.status!=='READY' : !present));
+      if (save) button.textContent=present?'Replace':'Save';
+    }
+  }
+  $('slotsHint').textContent=!supported?'Connect a board running v1.2.19 or later.':
+    session.menu?'Close the board menu to manage saves.':
+    !slots?'Waiting for slot status. Click Refresh to retry.':
+    slots.status==='LOW'?'Charge the battery before changing slots.':
+    slots.status==='NO_ROM'?'This board needs a calculator ROM.':
+    slots.status==='INIT'?'Open Calculator to start a calculation before saving.':
+    (keypad || $('mode').textContent==='CLOCK')?'Save and load use the paused calculator. Switch to Calculator to see it.':
+    'Save or load a slot to restore it at every power-up. Standby keeps your current calculation.';
+}
+async function readSlots(c,force) {
+  if (c.menu || c.state.version<0x010213 ||
+      (!force && Date.now()-(c.slotRead||0)<(c.slots?.status==='INIT'?1000:5000))) return;
+  c.slotRead=Date.now();
+  c.slots=null;
+  const reply=await sendText('STATE?');
+  if (session!==c) return;
+  const match=/^S1=([01]) S2=([01]) BOOT=([012]) (READY|INIT|LOW|NO_ROM)$/.exec(reply);
+  if (match) c.slots={saved:[false,!!+match[1],!!+match[2]],boot:+match[3],status:match[4]};
+  saveControls(true);
+}
+$('calcStates').onclick=e=>{
+  const button=e.target.closest('button[data-op]');
+  if (!button || button.disabled) return;
+  const slot=Number(button.closest('[data-slot]').dataset.slot), op=button.dataset.op;
+  task(async()=>{
+    const c=session;
+    if (!c?.slots || c.menu) return;
+    const other=3-slot;
+    const verb=op==='SAVE'?(c.slots.saved[slot]?'Replace slot ':'Save the calculator in slot '):
+      op==='LOAD'?'Replace the current calculation with slot ':'Clear slot ';
+    const effect=op!=='CLEAR'?'It will load at every power-up.':
+      c.slots.saved[other]?'Slot '+other+' will load at power-up.':'The calculator will start fresh at power-up.';
+    if (!confirm(verb+slot+'? '+effect)) return;
+    const expectedBoot=op==='CLEAR'?(c.slots.saved[other]?other:0):slot;
+    const otherSaved=c.slots.saved[other];
+    const result=await sendText('STATE '+op+' '+slot);
+    if (session!==c) throw Error('Reconnect to check the slots.');
+    await snapshot();
+    if (result!=='OK') throw Error('Slot operation failed. Release all keys and check the battery and device menu.');
+    if (session!==c || !c.slots || c.slots.boot!==expectedBoot ||
+        c.slots.saved[slot]!== (op!=='CLEAR') || c.slots.saved[other]!==otherSaved)
+      throw Error('Slot status unconfirmed. Click Refresh to check.');
+    note('Slot '+slot+' '+({SAVE:'saved',LOAD:'loaded',CLEAR:'cleared'})[op]+'. '+effect,'good');
+  });
+};
 function preferenceControls(app) {
+  saveControls(app);
   soundControls(app);
   timerControls(app);
   const locked=!app || busy || session.menu;
@@ -165,6 +227,8 @@ async function readPreferences(r,force) {
   await readTimers(c,force || (wasInMenu && !c.menu));
   if (session!==c) return;
   await readSound(c,force || (wasInMenu && !c.menu));
+  if (session!==c) return;
+  await readSlots(c,force || (wasInMenu && !c.menu));
   if (session!==c) return;
   const current=clockText(r[6],r[7],r[8]);
   $('currentTime').textContent=c.rtc?displayTime(current):'HH-MM-SS';
@@ -325,7 +389,10 @@ function render() {
   const app=s && !s.loader;
   $('idlePanel').hidden=!app || s.version<0x01020e;
   if ($('idlePanel').hidden) {
-    $('idleStats').hidden=true;
+    $('idleStats').hidden=$('idlePower').hidden=true;
+    $('idleReport').value='';
+    $('probeHint').hidden=true;
+    $('idleDetails').open=false;
     $('idleHint').textContent='';
   }
   preferenceControls(app);
@@ -346,7 +413,7 @@ function render() {
   $('run').disabled=busy;
   $('cancel').hidden=!writing;
   $('upgrade').textContent=writing?'Writing…':s?.loader?'Write firmware':'Enter update mode';
-  $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsSettings && !$('confirm').checked);
+  $('upgrade').disabled=busy || !s || session.menu || !pkg || (pkg.overlapsState && !$('confirm').checked);
   if (!app) {
     $('batteryClock').textContent='—';
     showKeypadTest(false);
@@ -505,18 +572,81 @@ function showKeypadTest(active) {
   field.parentElement.hidden=!active;
   if (!active) field.value='';
 }
-async function readIdle(conn,power) {
-  let line='';
+$('copyIdle').onclick=async()=>{
+  const field=$('idleReport');
   try {
-    line=await sendText('IDLE');
-    if (conn!==session) return;
-  } catch { /* A missing diagnostic must not block settings or updates. */ }
+    await navigator.clipboard.writeText(field.value);
+    $('copyIdle').textContent='Copied';
+  } catch {
+    field.select();
+    $('copyIdle').textContent='Press Ctrl+C to copy';
+  }
+};
+function showPower(conn,{IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE}) {
+  const hw=/^MHz=\d+ BAT_MHz=(\d+) STOP=(\d+) EXTI=(\d+)$/.exec(POWER);
+  const pin=/^PB5=[01] BOOT=([01]) H=(\d+) L=(\d+) OFF=(\d+) MAX=(\d+)$/.exec(USBV);
+  const ms=/ MS=(\d+)$/.exec(USBX);
+  const field=(id,text)=>{
+    $(id).parentElement.hidden=text===undefined;
+    $(id).textContent=text ?? '';
+  };
+  const probe=/^REF=([012]) TEST=([012]) N=(\d+) GAP=(\d+) CR=(\d+) ODR=([01])$/.exec(USBPIN);
+  const wake=/^SRC=([0-3]) IRQ=(\d+) REJECT=(\d+) ROW=(\d+)$/.exec(WAKE);
+  $('idlePower').hidden=!hw && !pin && !ms && !probe && !wake;
+  field('wakeSource',wake ? ['None','ON/C','S1','USB sense'][wake[1]] : undefined);
+  field('wakeRejected',wake?.[3]);
+  const mask=Number(wake?.[4]);
+  const columns=Array.from({length:10},(_,i)=>i).filter(i=>mask&(1<<i));
+  field('wakeRow',wake && wake[3]!=='0' ? (mask&1024?'ROW1 held low':
+    columns.map(i=>i===5?'K21 · F↔E':i===9?'K37 · ON/C':'K'+(4*i+1)).join(', ') || 'No contact') : undefined);
+  field('suspendMax',probe ? probe[4]+' ms' : undefined);
+  field('pinSample',probe ? ['Pending','Low','High'][probe[1]]+' / '+['Untested','Low','High'][probe[2]] : undefined);
+  $('probeHint').hidden=!probe;
+  $('probeHint').textContent=!probe ? '' :
+    probe[1]==='2' ? 'PB5 rose with USB active. The board skipped the suspend test. Check the connection to Q1.' :
+    probe[2]==='2' ? 'PB5 rose with the internal pull-up during suspend. Check the battery interval and automatic sleep count.' :
+    probe[2]==='1' ? 'PB5 stayed low even with the internal pull-up during suspend. If the cable was removed, check R15 and Q1.' :
+    'No pull-up test during suspend. A normal VBUS drop can occur before the 500 ms test window.';
+  field('awakeTime',ms ? Math.floor(Number(ms[1])/1000)+' s' : undefined);
+  field('batteryClock',hw ? (hw[1]==='0'?'No sample':hw[1]+' MHz') : undefined);
+  field('hwStops',hw?.[2]);
+  field('hwWake',hw?.[3]);
+  field('pb5Edges',pin ? pin[2]+' / '+pin[3] : undefined);
+  field('pb5Duration',pin ? (pin[3]==='0'?'None':pin[4]+' ms') : undefined);
+  const timers=conn.timers;
+  $('idleReport').value=[
+    'v'+api.version(conn.state.version)+' '+$('mode').textContent+' MENU='+Number(!!conn.menu),
+    timers && 'AUTO_OFF CALC='+timers[0]+' CLOCK='+timers[1],
+    ...Object.entries({IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE})
+      .filter(([,value])=>value!==undefined).map(([key,value])=>key+' '+(value||'unavailable'))
+  ].filter(Boolean).join('\n');
+  $('copyIdle').textContent='Copy report';
+  if (hw && hw[1]!=='0')
+    return 'Battery power was detected, but the idle log is empty. Check the device menu and the last PB5 high interval.';
+  if (hw && pin && pin[1]==='0' && pin[2]==='0')
+    return 'No battery sample since boot. PB5 stayed low, so the timer stayed paused. If the display stayed on while unplugged, compare the awake time with the time unplugged. A reset clears this history.';
+  return 'No idle log available. A reset clears the log. Check the standby report before resetting or updating.';
+}
+async function readIdle(conn) {
+  // IDLE is empty both after a reset and when the timer never ran.
+  // These independent, read-only counters are useful in both cases.
+  const report={};
+  try {
+    for (const cmd of ['IDLE','POWER','USBV','USBX','USBLOG','USBPIN','WAKE','IDLEWHY']) {
+      if ((cmd==='USBPIN' || cmd==='WAKE') && conn.state.version!==0x010215) continue;
+      if (cmd==='IDLEWHY' && (conn.state.version<0x010214 || report.IDLE==='NONE')) continue;
+      if (session!==conn) return;
+      report[cmd]=await sendText(cmd);
+    }
+  } catch { /* Keep partial evidence. A transport timeout must end this batch. */ }
   if (conn!==session) return;
+  const line=report.IDLE, detail=report.IDLEWHY;
+  const emptyHint=showPower(conn,report);
   const valid=/^(CALC|CLOCK) \d{1,3} \d{1,7}( \d{1,5}){6}$/.test(line);
   $('idleStats').hidden=!valid;
   if (!valid) {
     $('idleHint').textContent=line==='NONE'?
-      'No battery data yet. Unplug USB, run on battery, then reconnect.':
+      emptyHint:
       'Session unavailable. Click Refresh to retry.';
     return;
   }
@@ -531,11 +661,19 @@ async function readIdle(conn,power) {
   $('idleHint').textContent=!minutes?'Auto power off was disabled in this mode.':
     auto?'The timer requested sleep. Check Stop exits for hardware activity.':
     'No automatic sleep request recorded.';
-  const hw=/ STOP=(\d+) EXTI=(\d+)$/.exec(power);
-  $('hwStops').parentElement.hidden=$('hwWake').parentElement.hidden=!hw;
-  if (hw) {
-    $('hwStops').textContent=hw[1];
-    $('hwWake').textContent=hw[2];
+  const why=/^AGE=(\d+) IDLE=(\d+) KEY=(\d+) HELD=(\d+) MS=(\d+)$/.exec(detail);
+  for (const id of ['idleAge','idleKey','idleHeld']) $(id).parentElement.hidden=!why;
+  if (why) {
+    const [age,last,key,held,ms]=why.slice(1).map(Number);
+    const keyName=n=>{
+      const label=document.querySelector('#pcMap [data-key="'+n+'"] b')?.textContent;
+      return label?'K'+n+' · '+label:'—';
+    };
+    $('idleAge').textContent=age+' s / '+last+' s';
+    $('idleKey').textContent=keyName(key);
+    $('idleHeld').textContent=held?keyName(held)+' · '+(ms<1000?ms+' ms':Math.floor(ms/1000)+' s'):'—';
+    if (minutes && !auto && held && ms>=minutes*60000)
+      $('idleHint').textContent=keyName(held)+' stayed down for at least one full timer interval. Check that contact.';
   }
 }
 
@@ -558,10 +696,10 @@ async function snapshot(force=true) {
   $('keypad').textContent=keypad?'ON':'OFF';
   display(r.subarray(19));
   await readPreferences(r,force);
-  if (force && session===conn && conn.state.version>=0x010204) {
+  if (force && session===conn && conn.state.version>=0x01020e) await readIdle(conn);
+  else if (force && session===conn && conn.state.version>=0x010204) {
     const power=await sendText('POWER').catch(()=>'');
     if (session!==conn) return;
-    if (conn.state.version>=0x01020e) await readIdle(conn,power);
     const mhz=power.match(/\bBAT_MHz=(\d+)\b/);
     if (session===conn) $('batteryClock').textContent=Number(mhz?.[1])?mhz[1]+' MHz':'—';
   }
@@ -616,8 +754,10 @@ function selectFile(getFile,item) {
     $('filename').textContent=file.name || 'retro506.r506';
     $('meta').textContent='v'+api.version(pkg.version)+'  ·  '+pkg.size+' B  ·  '+api.hex(pkg.crc);
     $('drop').classList.add('ready');
-    $('overlap').hidden=!pkg.overlapsSettings;
-    $('eraseHint').textContent=pkg.overlapsROM?'This image overwrites settings and ROM. I have backups.':'This image overwrites saved settings. I have a backup.';
+    $('overlap').hidden=!pkg.overlapsState;
+    $('eraseHint').textContent=pkg.overlapsROM?'This image overwrites calculator saves, settings and ROM. I have backups.':
+      pkg.overlapsSettings?'This image overwrites calculator saves and settings. I have backups.':
+      'This image overwrites the calculator slots. I have a backup.';
     if (supported) tell('Package verified',!session?'Connect your device to continue.':session.state.loader?
       'Check the version and click Write firmware. Keep power connected.':'Click Enter update mode to restart as Retro 506 Loader.','good');
   });
