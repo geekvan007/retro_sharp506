@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#212824;--muted:#616863;--line:#d6d7cf;--orange:#ff6d37;--green:#20684e;--mono:"Cascadia Mono",Consolas,monospace}
-body{margin:0;background:#f5f5ef;color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+body{margin:0;background:#f5f5ef;color:var(--ink);font:15px/1.6 "Segoe UI",sans-serif}
 header,main{width:min(920px,92%);margin:auto}
 header,nav,.brand,.strip,.files,.head,.secondary,footer,summary,dl div,#bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
 header{height:78px;border-bottom:1px solid var(--line)}
@@ -14,7 +14,6 @@ a:hover,.link:hover{text-decoration:underline;text-underline-offset:4px}
 button:enabled:hover{filter:brightness(.95)}
 button:disabled{opacity:.56;cursor:default}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #0074b5;outline-offset:4px}
-#lang{padding:4px 11px;background:transparent}
 .intro{margin:36px auto 26px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(34px,4.3vw,44px);letter-spacing:-.035em;line-height:1.25}

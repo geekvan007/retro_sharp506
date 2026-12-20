@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,59 +13,59 @@
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7"/><path d="M7 8h20v6H7zM7 18h5v3H7zM15 18h4v3h-4zM22 18h5v3h-5zM7 24h5v3H7zM15 24h4v3h-4z" fill="#fff9ed"/><path fill="#ff6433" d="M22 24h5v3h-5z"/></svg>Retro 506</div>
-  <nav><a href="https://github.com/geekvan007/retro_sharp506" rel="noopener" target="_blank">GitHub ↗</a><button id="lang" type="button">English</button></nav>
+  <nav><a href="https://github.com/geekvan007/retro_sharp506" rel="noopener" target="_blank">GitHub ↗</a></nav>
 </header>
 <main>
   <div class="intro">
-    <h1 data-en="Firmware updater">固件升级</h1>
-    <p data-en="Set S1 to clock mode. Connect one board with a USB data cable and use desktop Chrome or Edge.">先将 S1 拨到时钟档，用 USB 数据线连接一块板卡。请使用电脑上的 Chrome 或 Edge。</p>
+    <h1>Firmware updater</h1>
+    <p>Set S1 to clock mode and connect one board with a USB data cable. Use Chrome or Edge on a computer.</p>
   </div>
   <div class="panels">
     <section class="module">
       <div class="strip"><span>RETRO <b>506</b></span><span>STM32F103C8T6</span></div>
       <div class="glass">
-        <span id="source" data-en="Release">发布版本</span>
+        <span id="source">FIRMWARE</span>
         <svg id="digits" viewBox="0 0 300 62" aria-hidden="true"></svg>
         <span id="version" class="sr"></span>
       </div>
       <dl>
-        <div><dt data-en="Package">升级包</dt><dd id="fileName">retro506-v1.2.9.r506</dd></div>
-        <div><dt data-en="Application">应用大小</dt><dd id="size">—</dd></div>
+        <div><dt>Package</dt><dd id="fileName">retro506-v1.2.9.r506</dd></div>
+        <div><dt>Image size</dt><dd id="size">—</dd></div>
         <div><dt>CRC32</dt><dd id="crc">—</dd></div>
       </dl>
       <div class="files">
-        <a id="download" href="retro506-v1.2.9.r506" download data-en="Download v1.2.9 ↓">下载 v1.2.9 ↓</a>
-        <button id="choose" type="button" data-en="Choose file">选择本地文件</button>
+        <a id="download" href="retro506-v1.2.9.r506" download>Download v1.2.9 ↓</a>
+        <button id="choose" type="button">Choose file…</button>
         <input id="file" hidden type="file" accept=".r506">
       </div>
-      <button class="link" id="reset" hidden data-en="Use the published package">改用发布版本</button>
+      <button class="link" id="reset" hidden>Use the published package</button>
     </section>
     <section class="flow">
-      <div class="head"><h2 data-en="USB update">USB 升级</h2><span id="status"></span></div>
+      <div class="head"><h2>Update over USB</h2><span id="status"></span></div>
       <ol>
-        <li><span>1</span><div><b data-en="Connect device">连接设备</b><small id="board"></small></div></li>
-        <li><span>2</span><div><b data-en="Enter update mode">进入升级模式</b><small id="mode"></small></div></li>
-        <li><span>3</span><div><b data-en="Write and verify">写入并校验</b><small id="result"></small></div></li>
+        <li><span>1</span><div><b>Connect device</b><small id="board"></small></div></li>
+        <li><span>2</span><div><b>Enter update mode</b><small id="mode"></small></div></li>
+        <li><span>3</span><div><b>Write and verify</b><small id="result"></small></div></li>
       </ol>
       <div id="bar" hidden><progress value="0" max="100"></progress><output>0%</output></div>
       <p id="notice" role="status" aria-live="polite"></p>
-      <button class="primary" id="action" disabled data-en="Connect device">连接设备</button>
+      <button class="primary" id="action" disabled>Connect device</button>
       <div class="secondary">
-        <button class="link" hidden id="run" data-en="Run existing app">启动原应用</button>
-        <button class="link" hidden id="close" data-en="Disconnect">断开连接</button>
+        <button class="link" hidden id="run">Run existing app</button>
+        <button class="link" hidden id="close">Disconnect</button>
       </div>
-      <noscript>请启用 JavaScript。Enable JavaScript to use WebHID.</noscript>
+      <noscript>Enable JavaScript to use WebHID.</noscript>
     </section>
   </div>
   <aside>
-    <details open><summary data-en="What if USB does not reconnect?">升级后 USB 没有自动重连怎么办？</summary>
-      <p data-en="Calculator mode can fail to reconnect, especially on the tested hub. After verification, wait 45 seconds. If needed, keep the battery installed, unplug USB for 10 seconds, reconnect to the same port and select Retro 506. Check the version before attempting another write.">计算器档下可能无法自动重连，已在使用 Hub 时复现。校验通过后请先等 45 秒。如仍未连接，保留电池，拔下 USB 等 10 秒再插回原口，重新选择 Retro 506 核对版本。请勿直接重复刷写。</p>
+    <details open><summary>What if USB does not reconnect?</summary>
+      <p>The board may fail to reconnect in calculator mode when using a USB hub. After verification, wait 45 seconds. If needed, keep the battery installed, unplug USB for 10 seconds, reconnect to the same port and select Retro 506. Check the version before attempting another write.</p>
     </details>
-    <details><summary data-en="Compatibility and recovery">适用硬件与中断恢复</summary>
-      <p data-en="For Retro 506 v1.2B and v1.3C with the 3 KiB R506HID2 loader. This page preserves the bootloader and calculator ROM. If writing was interrupted, connect Retro 506 Loader and install a complete package. To force the loader, hold CE during MCU reset.">适用于已有 3 KiB R506HID2 加载器的 Retro 506 v1.2B 和 v1.3C。页面保留加载器和计算器 ROM。写入中断时，请连接 Retro 506 Loader，重新写入完整升级包。按住 CE 并复位 MCU 可强制进入加载器。</p>
+    <details><summary>Compatibility and recovery</summary>
+      <p>Use this updater with a Retro 506 v1.2B or v1.3C board running the 3 KiB R506HID2 loader. This page preserves the bootloader and calculator ROM. If writing was interrupted, connect Retro 506 Loader and install a complete package. To force the loader, hold CE during MCU reset.</p>
     </details>
   </aside>
-  <footer>RETRO 506 &nbsp; / &nbsp; WEBHID <span data-en="USB stays local. Files are never uploaded.">浏览器直连 USB，文件不上传。</span></footer>
+  <footer>RETRO 506 &nbsp; / &nbsp; WEBHID <span>The browser talks directly to your board. Files stay local.</span></footer>
 </main>
 </body>
 </html>

@@ -39,15 +39,6 @@ function matches(d) {
 }
 
 const hash='78a3ddf88fcf43a1a7d9a19d668a9001e6dea7f6a5c41abf1a7859363085739f';
-const lang=new URLSearchParams(location.search).get('lang');
-const en=lang ? lang==='en' : !navigator.language.toLowerCase().startsWith('zh');
-const t=(zh,english)=>en?english:zh;
-if (en) {
-  document.documentElement.lang='en';
-  for (const node of document.querySelectorAll('[data-en]')) node.textContent=node.dataset.en;
-  $('lang').textContent='简体中文';
-}
-$('lang').onclick=()=>{ location.search=en?'?lang=zh':'?lang=en'; };
 const label=(id,s)=>{ $(id).textContent=s; };
 let session, pkg, uid, target=0, expected, confirmed=false, complete=false;
 let busy=false, writing=false, waiting=false;
@@ -97,33 +88,32 @@ function render(){
     li.className=done?'done':i+1===step?'active':'';
     li.firstElementChild.textContent=done?'✓':String(i+1);
   });
-  label('status',loader?'Loader':s?t('已连接','Connected'):target?t('等待连接','Waiting'):t('未连接','Offline'));
+  label('status',loader?'Loader':s?'Connected':target?'Waiting':'Offline');
   $('status').className=s?'on':'';
-  label('board',s?(s.valid?'Retro 506  ·  v'+api.version(s.version)+'  ·  '+api.hex(s.crc):t('恢复模式','Recovery mode')):
-    uid?t('已锁定原设备','Original device selected'):t('在浏览器中选择 Retro 506。','Select Retro 506 in the browser.'));
-  label('mode',loader || expected || complete?t('已进入加载器','Loader connected'):
-    t('首次进入时，请授权 Retro 506 Loader。','Allow Retro 506 Loader when prompted.'));
-  label('result',complete?t('设备、版本、长度和 CRC32 均匹配。','Device, version, size and CRC32 match.'):
-    confirmed?t('写入已校验，等待应用重连。','Flash verified. Waiting for the application.'):
-    expected?t('等待重新读取应用版本。','Waiting to read the application version.'):
-    t('写入期间请勿断电、拔线或关闭页面。','Keep power, USB and this tab connected while writing.'));
-  const caption=writing?t('正在写入…','Writing…'):waiting?t('正在等待 USB…','Waiting for USB…'):
-    complete?t('完成并断开','Finish and disconnect'):!s?
-    (target?t('连接 ','Connect ')+names[target-1]:t('连接设备','Connect device')):
-    loader?t('写入固件','Write firmware'):t('进入升级模式','Enter update mode');
+  label('board',s?(s.valid?'Retro 506  ·  v'+api.version(s.version)+'  ·  '+api.hex(s.crc):'Recovery mode'):
+    uid?'Original board selected':'Select Retro 506 in the browser.');
+  label('mode',loader || expected || complete?'Loader connected':
+    'Allow Retro 506 Loader when prompted.');
+  label('result',complete?'Device, version, size and CRC32 match.':
+    confirmed?'Flash verified. Waiting for the application.':
+    expected?'Waiting to read the application version.':
+    'Keep the board connected and leave this tab open.');
+  const caption=writing?'Writing…':waiting?'Waiting for USB…':
+    complete?'Finish and disconnect':!s?
+    (target?'Connect '+names[target-1]:'Connect device'):
+    loader?'Write firmware':'Enter update mode';
   label('action',caption);
-  $('action').disabled=busy || !supported || (!pkg && !complete);
+  $('action').disabled=busy || !supported || !pkg;
   $('close').hidden=!uid || complete || busy;
   $('run').hidden=busy || !loader || !s.valid || s.updating;
   for(const id of ['reset','choose','file']) $(id).disabled=busy || !!expected || complete;
-  $('lang').disabled=busy || !!uid;
 }
 async function task(fn) {
   if (busy) return;
   busy=true;
   render();
   try {await fn();}
-  catch(e){say(e.name==='NotAllowedError'?t('请在弹窗中授权设备。','Grant device access in the browser.'):e.message,true);}
+  catch(e){say(e.name==='NotAllowedError'?'Grant device access in the browser.':e.message,true);}
   finally {busy=false; render();}
 }
 async function choose(file) {
@@ -132,26 +122,26 @@ async function choose(file) {
   meter(null);
   display(null);
   for (const id of ['size','crc','fileName']) label(id,'—');
-  label('source',file?t('本地文件','Local file'):t('发布版本','Release'));
+  label('source',file?'LOCAL FILE':'FIRMWARE');
   const name='retro506-v1.2.9.r506';
   if (!file) {
     const res=await fetch(name,{cache:'no-store'});
-    if (!res.ok) throw Error(t('无法下载，请选择本地升级包。','Download failed. Choose a local package.'));
+    if (!res.ok) throw Error('Download failed. Choose a local package.');
     file=await res.blob();
     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
     if (Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==hash)
-      throw Error(t('发布包 SHA-256 不匹配。','Release SHA-256 mismatch.'));
+      throw Error('Release SHA-256 mismatch.');
   }
-  if(file.size>api.limit+28) throw Error(t('文件过大。','File too large.'));
+  if(file.size>api.limit+28) throw Error('File too large.');
   const candidate=api.parse(new Uint8Array(await file.arrayBuffer()));
-  if(candidate.overlapsROM) throw Error(t('文件会覆盖计算器 ROM，已拒绝。','Package would overwrite the calculator ROM.'));
+  if(candidate.overlapsROM) throw Error('Package would overwrite the calculator ROM.');
   pkg=candidate;
   display(api.version(pkg.version));
   label('size',pkg.size.toLocaleString('en-US')+' B');
   label('crc',api.hex(pkg.crc));
   label('fileName',file.name || name);
-  if (!supported) say(t('请用桌面 Chrome 或 Edge 通过 HTTPS 打开此页。','Use desktop Chrome or Edge over HTTPS.'),true);
-  else say(file.name?t('请确认本地文件来源可信。','Use only a trusted local file.'):t('发布包校验通过，保留计算器 ROM。','Release verified. Calculator ROM is preserved.'));
+  if (!supported) say('Use desktop Chrome or Edge over HTTPS.',true);
+  else say(file.name?'Use only a trusted local file.':'Package verified. Your calculator ROM will be preserved.');
 }
 async function closeDevice(){
   const old=session;
@@ -166,26 +156,26 @@ async function reset(){
 }
 async function open(device) {
   if(!device || !matches(device) || (target && device.productId!==target))
-    throw Error(t('请选择对应的 Retro 506 设备。','Select the correct Retro 506 device.'));
+    throw Error('Select the correct Retro 506 device.');
   const conn=link(device);
   try {
     await device.open();
     const state=conn.state=await api.info(conn.exchange);
     if (state.loader!==(device.productId===2) || state.reboot || (uid && state.uid!==uid))
-      throw Error(t('请重新连接同一块板。','Reconnect the same board.'));
+      throw Error('Reconnect the same board.');
     uid=state.uid;
     if(expected){
       api.verify(expected,state);
       complete=true;
       meter(100);
-      say(t('升级成功，已确认运行版本 ','Update verified. Running ')+ 'v'+api.version(state.version));
+      say('Update verified. Running '+ 'v'+api.version(state.version));
     } else if(state.loader) {
-      say(state.valid?t('确认版本后点击写入。','Check the version before writing.'):
-        t('应用无效，请写入完整升级包。','The app is invalid. Write a complete package.'),!state.valid);
+      say(state.valid?'Check the version before writing.':
+        'The app is invalid. Write a complete package.',!state.valid);
     } else {
       const same=state.valid && pkg && state.version===pkg.version && state.size===pkg.size && state.crc===pkg.crc;
-      say(same?t('已是所选版本，无需重复写入。','This version is already installed.'):
-        t('请退出设置菜单，并保持 S1 在时钟档。','Exit settings and keep S1 in clock mode.'));
+      say(same?'This version is already installed.':
+        'Exit settings and keep S1 in clock mode.');
     }
     session=conn; target=0;
   } catch(e) {
@@ -198,8 +188,8 @@ async function reconnect(pid) {
   await closeDevice();
   waiting=true;
   render();
-  say(pid===2?t('正在寻找加载器…','Looking for the loader…'):
-    t('等待应用重启，最多 45 秒。','Waiting up to 45 seconds for the app.'));
+  say(pid===2?'Looking for the loader…':
+    'Waiting up to 45 seconds for the app.');
   try {
     const end=Date.now()+(pid===2?5500:45000);
     while(Date.now()<end){
@@ -211,19 +201,18 @@ async function reconnect(pid) {
         if(!['NetworkError','InvalidStateError','NotFoundError'].includes(e.name)) throw e;
       }
     }
-    say(pid===2?t('点击下方按钮，授权 Retro 506 Loader。','Click below to authorize Retro 506 Loader.'):
-      t('未自动重连。请保留电池，拔下 USB 等 10 秒再插回，连接原设备核对版本。','No automatic reconnect. Keep battery power, unplug USB for 10 seconds, then reconnect and check the version.'),true);
+    say(pid===2?'Click below to authorize Retro 506 Loader.':
+      'USB did not reconnect. Keep the battery connected, unplug USB for 10 seconds, then reconnect and check the version.',true);
   } finally {waiting=false;}
 }
 async function write(){
   const {exchange,state}=session;
   const targetVersion='v'+api.version(pkg.version);
-  if(!confirm(t('确认将 '+targetVersion+' 写入本板？请保持供电和 USB 连接。',
-    'Write '+targetVersion+' to this board? Keep USB and power connected.'))) return;
+  if(!confirm('Write '+targetVersion+' to this board? Keep USB and power connected.')) return;
   writing=true;
   meter(0);
   render();
-  say(t('正在写入，请勿拔线。','Writing. Keep USB connected.'));
+  say('Writing. Keep USB connected.');
   let committing=false;
   try {
     expected=await api.install(async tx=>{
@@ -231,7 +220,7 @@ async function write(){
       return exchange(tx);
     },pkg,state,(pos,total)=>{
       meter(Math.floor(99*pos/total));
-      if(pos===total) say(t('正在校验 Flash…','Verifying flash…'));
+      if(pos===total) say('Verifying flash…');
     });
     confirmed=true;
   } catch(e) {
@@ -239,11 +228,11 @@ async function write(){
       expected={uid,version:pkg.version,crc:pkg.crc,size:pkg.size};
       target=1;
       await closeDevice();
-      say(t('未收到有效的最终确认。先重连应用核对版本。如仅出现 Loader，请断开会话后重新选择加载器。','No valid commit acknowledgement. Reconnect to verify the app. If only the loader is present, disconnect this session and select the loader.'),true);
+      say('The loader did not confirm the write. Reconnect to check the app version. If only the loader appears, click Disconnect and select it again.',true);
     } else {
       await closeDevice();
       target=2;
-      say(t('写入未完成。请重新连接加载器，写入完整包。','Write interrupted. Reconnect the loader and install a complete package.')+' '+e.message,true);
+      say('Write interrupted. Reconnect the loader and install a complete package.'+' '+e.message,true);
     }
     return;
   } finally {writing=false;}
@@ -254,7 +243,7 @@ $('action').onclick=()=>task(async()=>{
   if(!session){
     const list=await navigator.hid.requestDevice({filters:filters.filter(f=>!target || f.productId===target)});
     const devices=list.filter(matches);
-    if(devices.length!==1) throw Error(t('请只选择一块 Retro 506。','Select one Retro 506.'));
+    if(devices.length!==1) throw Error('Select one Retro 506.');
     return open(devices[0]);
   }
   if(session.state.loader) return write();
@@ -277,7 +266,7 @@ if (supported) navigator.hid.addEventListener('disconnect',event=>{
   if(session?.device!==event.device) return;
   session.disconnect();
   session=null;
-  if(!busy && !complete) say(t('USB 已断开，请重连原设备。','USB disconnected. Reconnect the same board.'),true);
+  if(!busy && !complete) say('USB disconnected. Reconnect the same board.',true);
   render();
 });
 window.addEventListener('beforeunload',event=>{
