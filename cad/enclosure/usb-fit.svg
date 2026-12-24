@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="766" viewBox="0 0 1480 766">
+<rect x="0" y="0" width="1480" height="766" rx="0" fill="#f1f5f6" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1480" height="90" rx="0" fill="#192f3c" stroke="none" stroke-width="1.5"/>
+<rect x="35" y="26" width="6" height="38" rx="0" fill="#fb8150" stroke="none" stroke-width="1.5"/>
+<text x="65" y="59" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="32" fill="#ffffff" text-anchor="start">506    /    USB-C 后壁台阶</text>
+<text x="1445" y="55" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="20" fill="#d3ebee" text-anchor="end">上壳局部    ·    单位 mm</text>
+<rect x="25" y="115" width="710" height="540" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<rect x="754" y="115" width="701" height="540" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<text x="54" y="159" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="25" fill="#264c63" text-anchor="start">01    从机背看</text>
+<text x="785" y="159" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="25" fill="#264c63" text-anchor="start">02    插头抵住台阶时的中心剖面</text>
+<text x="705" y="157" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="18" fill="#456272" text-anchor="end">外侧凹位上下各增 0.60</text>
+<text x="1420" y="157" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="17" fill="#456272" text-anchor="end">左侧为机外</text>
+<rect x="59" y="237" width="649" height="258.45" rx="0" fill="#c9dfe8" stroke="none" stroke-width="1.5"/>
+<rect x="59" y="495.45" width="649" height="54" rx="0" fill="#264c63" stroke="none" stroke-width="1.5"/>
+<text x="681" y="531" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="18" fill="#ffffff" text-anchor="end">原下壳</text>
+<polygon points="520.38,488.20 179.62,488.20 156.42,465.00 156.42,291.00 179.62,267.80 520.38,267.80 543.57,291.00 543.57,465.00" fill="#6d93a7" stroke="#264c63" stroke-width="1.8"/>
+<polygon points="518.20,483.85 181.80,483.85 162.95,465.00 162.95,291.00 181.80,272.15 518.20,272.15 537.05,291.00 537.05,465.00" fill="#a6c3d2" stroke="#456272" stroke-width="1.8"/>
+<polygon points="481.95,438.90 218.05,438.90 206.45,427.30 206.45,328.70 218.05,317.10 481.95,317.10 493.55,328.70 493.55,427.30" fill="#ffffff" stroke="#192f3c" stroke-width="1.8"/>
+<path d="M179.625 470.8 L520.375 470.8" stroke="#d05a28" stroke-width="2.8" stroke-dasharray="9 6"/>
+<path d="M179.625 285.2 L520.375 285.2" stroke="#d05a28" stroke-width="2.8" stroke-dasharray="9 6"/>
+<text x="350" y="369" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#456272" text-anchor="middle">原内孔</text>
+<text x="350" y="406" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="27" fill="#192f3c" text-anchor="middle">9.90 × 4.20</text>
+<circle cx="607.81" cy="328.7859128680036" r="21.75" fill="#d05a28" stroke="#ffffff" stroke-width="1.5"/>
+<text x="607.81" y="378.7859128680036" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="17" fill="#456272" text-anchor="middle">D2</text>
+<circle cx="681.4699999999998" cy="328.7859128680036" r="21.75" fill="#d05a28" stroke="#ffffff" stroke-width="1.5"/>
+<text x="681.4699999999998" y="378.7859128680036" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="17" fill="#456272" text-anchor="middle">D3</text>
+<path d="M156.42499999999967 259 L156.42499999999967 201" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M543.5749999999999 259 L543.5749999999999 201" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M156.42499999999967 211 L543.5749999999999 211" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<rect x="299" y="191" width="102" height="33" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<text x="350" y="217" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="21" fill="#192f3c" text-anchor="middle">13.35</text>
+<path d="M94 488.2 L94 267.8" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M86 488.2 L147.42499999999967 488.2" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M86 267.8 L147.42499999999967 267.8" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<rect x="63" y="358" width="65" height="36" rx="0" fill="#c9dfe8" stroke="none" stroke-width="1.5"/>
+<text x="95" y="383" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="middle">7.60</text>
+<path d="M69 585 L119 585" stroke="#d05a28" stroke-width="2.8" stroke-dasharray="9 6"/>
+<text x="132" y="592" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="19" fill="#456272" text-anchor="start">原外口高度 6.40</text>
+<text x="680" y="592" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="end">台阶处 12.90 × 7.30</text>
+<text x="378" y="629" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="middle">外口最下沿距分壳面 0.25，内孔下方横边高 1.95。</text>
+<polygon points="1065.00,228.00 1129.00,234.00 1129.00,296.00 1161.00,296.00 1161.00,212.00 1065.00,212.00" fill="#c9dfe8" stroke="#264c63" stroke-width="1.5"/>
+<polygon points="1065.00,532.00 1129.00,526.00 1129.00,464.00 1161.00,464.00 1161.00,542.00 1065.00,542.00" fill="#c9dfe8" stroke="#264c63" stroke-width="1.5"/>
+<rect x="1065.0" y="542.0" width="96.0" height="27.200000000000006" rx="0" fill="#264c63" stroke="none" stroke-width="1.5"/>
+<rect x="1185.0" y="446.0" width="236.0" height="48.0" rx="0" fill="#245b56" stroke="none" stroke-width="1.5"/>
+<rect x="1166.76556" y="314.0" width="254.23444" height="132.0" rx="0" fill="#a1b4bf" stroke="none" stroke-width="1.5"/>
+<rect x="1166.76556" y="324.0" width="234.23444" height="112.0" rx="0" fill="#3b4c57" stroke="none" stroke-width="1.5"/>
+<rect x="799.0" y="242.0" width="330.0" height="276.0" rx="0" fill="#097c70" stroke="none" stroke-width="1.5"/>
+<rect x="1129.0" y="332.0" width="224.0" height="96.0" rx="0" fill="#e0e9ee" stroke="none" stroke-width="1.5"/>
+<rect x="1129.0" y="341.2" width="224.0" height="77.6" rx="0" fill="#566978" stroke="none" stroke-width="1.5"/>
+<rect x="1209.0" y="368.0" width="196.0" height="23.999999999999993" rx="0" fill="#d4a863" stroke="none" stroke-width="1.5"/>
+<text x="948" y="373" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="21" fill="#ffffff" text-anchor="middle">插头包胶</text>
+<text x="948" y="412" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="26" fill="#ffffff" text-anchor="middle">高 6.90</text>
+<text x="1303" y="477" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="18" fill="#ffffff" text-anchor="middle">主板 1.20</text>
+<text x="1304" y="270" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="middle">USB-C 母座</text>
+<path d="M1304 277 L1304 311" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M1065.0 182 L1065.0 210" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M1129.0 182 L1129.0 234" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M1065.0 192 L1129.0 192" stroke="#264c63" stroke-width="2" stroke-dasharray="none"/>
+<text x="1053.0" y="199" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#264c63" text-anchor="end">凹深 1.60</text>
+<path d="M1166.76556 446.0 L1166.76556 596" stroke="#d05a28" stroke-width="1.7" stroke-dasharray="5 4"/>
+<path d="M1129.0 464.0 L1129.0 596" stroke="#d05a28" stroke-width="1.7" stroke-dasharray="5 4"/>
+<path d="M1129.0 588 L1166.76556 588" stroke="#d05a28" stroke-width="2" stroke-dasharray="none"/>
+<text x="1178.76556" y="595" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="18" fill="#d05a28" text-anchor="start">距母座约 0.94</text>
+<text x="1105" y="629" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#264c63" text-anchor="middle">包胶居中时，口沿上下各余 0.35，台阶处各余 0.20。</text>
+<text x="44" y="703" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="21" fill="#192f3c" text-anchor="start">试配时请核对包胶前端宽度。若前端等宽 14.00，则无法进入原宽度的凹位。</text>
+<text x="44" y="740" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="start">金属头和母座内部为示意。实际插合深度请用后壁试件和实物充电线确认。</text>
+</svg>
