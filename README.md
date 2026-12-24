@@ -2,7 +2,7 @@
 
 Retro 506 pairs a large LED display with a mechanical keypad. The original build uses the **LI3301A**, a scientific calculator IC from 1985. The STM32 version shares its LI3301A CPU core with the desktop simulator. This repository also documents the original silicon, down to the transistor level.
 
-[Enclosure and print files](#enclosure-and-print-files) · [STM32 firmware](#part-3-stm32-firmware-and-webhid) · [WebHID controls and recovery](#webhid-controls-and-recovery) · [ATE tests](#li3301a-factory-tests-ate)
+[Enclosure and print files](#enclosure-and-print-files) · [3D assembly viewer](https://geekvan007.github.io/retro_sharp506/assembly/) · [STM32 firmware](#part-3-stm32-firmware-and-webhid) · [WebHID controls and recovery](#webhid-controls-and-recovery) · [ATE tests](#li3301a-factory-tests-ate)
 
 ## Part 1: Hardware Build (LED Display & Mechanical Keypad)
 For several years, I was seeking a scientific calculator with a big screen and mechanical keyboard, so I built a retro one powered by a real vintage calculator ASIC.
@@ -42,6 +42,8 @@ Before printing both shells, use the rear test pieces to check your USB-C plug, 
 | Optional clear display cover | [STL](cad/enclosure/lens-optional.stl) · [DXF](cad/enclosure/lens-optional.dxf) |
 
 #### Exploded view of the v1.3C assembly
+
+**[Open the interactive 3D assembly online](https://geekvan007.github.io/retro_sharp506/assembly/)** to rotate the model, adjust the spacing between parts, or hide the upper shell to see how the display mounts.
 
 The [left bracket](cad/left_bracket_v1.1.FCStd) and [right bracket](cad/right_bracket_v1.1.FCStd) hold the 1.0 mm LED board at 33.3° above the 1.2 mm mainboard. Fit the keycaps after fastening the shells.
 

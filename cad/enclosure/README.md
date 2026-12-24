@@ -12,9 +12,9 @@ The mainboard sits 3.00 mm inside each outer edge. The walls and floor are 2.40 
 
 ## Exploded view
 
-[Full-resolution drawing](exploded/506-exploded-en.png) · [Offline interactive viewer](exploded/506-exploded.html) · [FreeCAD assembly](exploded/506-exploded.FCStd)
+[Online 3D viewer](https://geekvan007.github.io/retro_sharp506/assembly/) · [Full-resolution drawing](exploded/506-exploded-en.png) · [Offline viewer](exploded/506-exploded.html) · [FreeCAD assembly](exploded/506-exploded.FCStd)
 
-Download the HTML file and open it in a browser. Drag to rotate, scroll to zoom, and move the slider to separate the parts. Select a part name to hide or show it. For a side view of the display assembly, select **Assembled**, hide the keycaps and upper shell, then select **Side**.
+Open the online viewer or download the HTML file for offline use. Drag to rotate, scroll to zoom, and move the slider to separate the parts. Select a part name to hide or show it. For a side view of the display assembly, select **Assembled**, hide the keycaps and upper shell, then select **Side**.
 
 The model uses the v1.3C production STEP file for the board outline, holes and available components. The board thickness follows the physical build at 1.20 mm. The KiCad layout supplies additional mounting and switch positions. The orange brackets support the 1.00 mm LED board at 33.3°. The battery holder, switches, keycaps and some electronic components use simplified shapes. The view omits wiring and screws. Follow the [assembly steps](#assembly) for the actual insertion sequence.
 
