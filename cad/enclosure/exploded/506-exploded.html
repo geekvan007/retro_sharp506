@@ -1,13 +1,13 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RETRO 506 · V1.3C 装配</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RETRO 506 · v1.3C assembly</title>
 <style>
-*{box-sizing:border-box}body{--ink:#163244;--accent:#e85b27;margin:0;color:var(--ink);font:14px "Microsoft YaHei",system-ui,sans-serif;background:#f2f5f5}
+*{box-sizing:border-box}body{--ink:#163244;--accent:#e85b27;margin:0;color:var(--ink);font:14px "Segoe UI",system-ui,sans-serif;background:#f2f5f5}
 main{display:flex;height:100dvh;width:100vw}
 aside{background:#fff;border-right:1px solid #d4dfe1;z-index:1;overflow:auto;padding:clamp(19px,3vw,40px);width:clamp(308px,29vw,380px)}
 h1{font:800 29px Arial;margin:0;letter-spacing:-1px}h1 b,em{color:var(--accent);font-style:normal}
 h2{font-size:17px;margin:7px 0 30px;font-weight:500}
 button{cursor:pointer;border:1px solid #ccd8dc;border-radius:8px;padding:10px;background:#fff;color:inherit;font:inherit}button:hover{background:#eff6f6}button:focus-visible{outline:3px solid #ef9068}
-nav{display:flex;gap:7px}nav button{flex:1}button.sel{background:var(--ink);color:white;border-color:var(--ink)}
+nav{display:flex;gap:7px}nav button{flex:1 0 auto;padding:9px 6px;font-size:13px}button.sel{background:var(--ink);color:white;border-color:var(--ink)}
 label{display:flex;justify-content:space-between;margin:22px 0 6px;font-weight:600}input{accent-color:var(--accent);width:100%;cursor:pointer;margin:5px 0}
 #parts{border-top:1px solid #d4dfe1;margin-top:22px;padding-top:10px}
 #parts button{display:flex;align-items:center;width:100%;text-align:left;border:0;gap:11px;padding:9px 5px;white-space:nowrap}
@@ -18,19 +18,19 @@ label{display:flex;justify-content:space-between;margin:22px 0 6px;font-weight:6
 #hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;pointer-events:none;color:#577080;white-space:nowrap}
 #status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:600;text-align:center}
 p{font-size:12px;color:#55717f;line-height:1.75;margin:18px 0}
-@media(max-width:740px){main{flex-direction:column-reverse}aside{width:100%;max-height:33vh;padding:14px 18px;border-top:1px solid #d4dfe1}h1{font-size:22px;display:inline}h2{font-size:14px;display:inline;margin:0 10px}nav{margin-top:12px}label{margin-top:9px}#parts{margin-top:8px}#tool{top:7px;right:7px}#hint{bottom:6px}}
+@media(max-width:740px){main{flex-direction:column-reverse}aside{width:100%;max-height:33vh;padding:14px 18px;border-top:1px solid #d4dfe1}h1{font-size:22px;display:inline}h2{font-size:14px;display:inline;margin:0 10px}nav{margin-top:12px}label{margin-top:9px}#parts{margin-top:8px}#tool{top:7px;right:7px}#hint{bottom:6px;font-size:11px}#parts button{gap:8px}}
 </style>
 <main><aside>
-<h1>RETRO <b>506</b></h1><h2>V1.3C 装配爆炸图</h2>
-<nav><button id="exp" class="sel">展开</button><button id="fit">合拢</button><button id="side">侧视</button></nav>
-<label for="gap">分解程度<em id="num">100%</em></label><input id="gap" type="range" min="0" max="100" value="100">
-<div id="parts"></div><button id="all">显示全部零件</button>
-<p>点击零件名可隐藏或显示该组。按住 Shift 拖动可平移。主板厚 1.2 mm，显示板厚 1.0 mm，显示倾角 33.3°。</p>
-<p>模型用于查看装配关系。部分元件和轴体采用简化外形，省略了线束和螺丝。滑块按竖直方向分层，实际装配时先斜插主板再装键帽。</p>
-</aside><div id="stage"><canvas id="v"></canvas><div id="tool"><button id="more" aria-label="放大">＋</button><button id="less" aria-label="缩小">−</button><button id="reset">复位</button></div><div id="hint">拖动旋转　·　滚轮缩放　·　双击复位</div><div id="status">正在载入模型…</div></div></main>
+<h1>RETRO <b>506</b></h1><h2>v1.3C exploded view</h2>
+<nav><button id="exp" class="sel">Exploded</button><button id="fit">Assembled</button><button id="side">Side</button></nav>
+<label for="gap">Part spacing<em id="num">100%</em></label><input id="gap" type="range" min="0" max="100" value="100">
+<div id="parts"></div><button id="all">Show all parts</button>
+<p>Select a part to hide or show it. Hold Shift and drag to pan. The 1.0 mm LED board sits at 33.3° above the 1.2 mm mainboard.</p>
+<p>The slider separates the parts vertically. During assembly, insert the mainboard at an angle and fit the keycaps last. The model simplifies some components and switches and omits screws and wiring.</p>
+</aside><div id="stage"><canvas id="v"></canvas><div id="tool"><button id="more" aria-label="Zoom in">+</button><button id="less" aria-label="Zoom out">−</button><button id="reset">Reset</button></div><div id="hint">Drag to rotate · Scroll to zoom · Double-click to reset</div><div id="status">Loading assembly…</div></div></main>
 <script>
 const $=s=>document.getElementById(s), canvas=$('v'), g=canvas.getContext("webgl2",{antialias:true,alpha:false}),rad=Math.PI/180;
-const groups=[['下壳','三销定位','#445765'],['V1.3C 主板','含轴体','#146552'],['左支架','','#ed8144'],['右支架','','#ed8144'],['LED 显示板','含数码管','#129473'],['上壳','含盖片','#40748c'],['键帽','40 枚','#394658']];
+const groups=[['Lower shell','3 pins','#445765'],['v1.3C mainboard','Switches','#146552'],['Left bracket','','#ed8144'],['Right bracket','','#ed8144'],['LED board','2 displays','#129473'],['Upper shell','Clear cover','#40748c'],['Keycaps','40 keys','#394658']];
 let az=25,el=28,f=1,zoom=1,px=0,py=0,seen=groups.map(()=>1),n=0,opaque=0,P={},U={},ready=false;
 const parts=[6,5,4,2,3,1,0].map(i=>{let b=document.createElement('button');b.innerHTML='<i style="--fill:'+groups[i][2]+'"></i>'+groups[i][0]+'<span>'+groups[i][1]+'</span>';b.onclick=()=>{seen[i]=1-seen[i];b.classList.toggle('off',!seen[i]);paint()};$('parts').append(b);return b});
 $('all').onclick=()=>{parts.forEach(b=>b.classList.remove('off'));seen.fill(1);paint()};
@@ -131,5 +131,5 @@ async function init(){
  g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);
  $('status').style.display='none';ready=true;new ResizeObserver(paint).observe(canvas);paint();
 }
-init().catch(e=>{console.error(e);$('status').textContent='请在支持 WebGL 2 的新版 Edge 或 Chrome 中打开，或查看随附的 PNG 爆炸图。'});
+init().catch(e=>{console.error(e);$('status').textContent='Open this file in a recent version of Edge or Chrome with WebGL 2 enabled, or use the accompanying PNG drawing.'});
 </script></html>

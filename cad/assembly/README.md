@@ -1,47 +1,62 @@
-# Sharp 506 共用显示组件外壳设计基准
+# Retro 506 display assembly
 
-主板轮廓和大孔按 V1.1 建模，并与 V1.2C 和 V1.3C 比对一致。各版元件布置有差异，详见[共用外壳校核说明](../enclosure/README.md)。
+The mainboard, two brackets, LED board and two 3661AGG displays occupy **145.00 × 180.00 × 36.16 mm**. The highest point on the display face sits **34.96 mm above the mainboard**. These measurements exclude the keycaps, switches, connectors, indicators, battery holder, wiring, solder joints, screw heads and enclosure.
 
-主板、左右支架、LED 板和两只 3661AGG 的名义外包尺寸为 **145.00 × 180.00 × 36.16 mm**。从主板上表面量，显示面最高点为 **34.96 mm**。以上范围未计键帽、开关、接口、指示灯、电池座、线束、焊点、螺丝头和外壳。整机内腔还需按这些部件的实物高度与装配余量校核。
+[STEP assembly](sharp506-display.step) · [FreeCAD model](sharp506-display.FCStd) · [Dimensioned drawing](display-dimensions.svg) · [3661AGG package drawing](LED_3661AGG.webp) · [Enclosure and printing guide](../enclosure/README.md)
 
-[STEP 装配参考](sharp506-display.step) · [FreeCAD 检查模型](sharp506-display.FCStd) · [矢量尺寸图](display-dimensions.svg)
+![Side view, display face, mainboard plan and window dimensions](display-dimensions.svg)
 
-![显示组件侧视、斜面正视、俯视及面板开窗定位](display-dimensions.svg)
+## Board thickness and mounting
 
-## 外壳基准
+**Use a 1.20 mm mainboard and a 1.00 mm LED board.** These are the board thicknesses used in the physical assembly. The two original KiCad files specify 1.60 mm, but the bracket slots are only 1.10 mm high. Specify both thicknesses when ordering boards.
 
-以主板左后角的**上表面**为原点，后缘为电池侧。图表中的 X 向右，Y 是从后缘向键盘方向量取的距离，Z 向上。下表单位为 mm。**在 STEP 和 FreeCAD 中，须将图表的 Y 取负值**，X、Z 不变。
+The reference model uses the v1.1 mainboard outline and mounting holes. The v1.2C and v1.3C layouts share those dimensions. See the [compatibility notes](../enclosure/README.md#board-compatibility) for differences between revisions.
 
-| 部件 | X 范围 | 距后缘 Y | Z 范围 |
+Fit the left and right brackets flush with the outer edges of the mainboard. Center the LED board between them and align all four mounting holes. The display slopes **33.3°** from the mainboard, with the high edge toward the battery. Route the CON2 header and cable behind the LED board.
+
+| Bracket | Print file | Parametric model |
+|---|---|---|
+| Left | [Left STL](../left_bracket_v1.1.stl) | [Left FreeCAD file](../left_bracket_v1.1.FCStd) |
+| Right | [Right STL](../right_bracket_v1.1.stl) | [Right FreeCAD file](../right_bracket_v1.1.FCStd) |
+
+The physical build uses M2.5 fasteners at six base holes and four holes on the inclined rails. The nominal Ø2.50 mm PCB holes leave no radial clearance for an ideal Ø2.50 mm shank. With the brackets centered, the largest modeled offset between base and board hole centers is about 0.131 mm. Check the finished holes, thread diameter and available adjustment before tightening. The original hole sizes are unchanged.
+
+## Reference coordinates
+
+All dimensions below are in millimeters. The origin is the **top surface at the rear left corner of the mainboard**. X increases to the right, Y toward the keypad and Z upward. **Negate Y when entering these coordinates in FreeCAD or STEP.**
+
+| Component | X range | Y from rear edge | Z range |
 |---|---:|---:|---:|
-| 主板 | 0 至 145 | 0 至 180 | −1.20 至 0 |
-| 左右支架 | 0 至 13.50、131.50 至 145 | 10 至 55 | 0 至 26.71 |
-| LED 板 | 5.25 至 139.75 | 15.40 至 47.50 | 7.77 至 29.34 |
-| U1 数码管本体 | 28.70 至 72.20 | 16.29 至 31.83 | 21.43 至 34.96 |
-| U2 数码管本体 | 72.70 至 116.20 | 16.29 至 31.83 | 21.43 至 34.96 |
+| Mainboard | 0 to 145 | 0 to 180 | −1.20 to 0 |
+| Left bracket | 0 to 13.50 | 10 to 55 | 0 to 26.71 |
+| Right bracket | 131.50 to 145 | 10 to 55 | 0 to 26.71 |
+| LED board | 5.25 to 139.75 | 15.40 to 47.50 | 7.77 to 29.34 |
+| U1 display | 28.70 to 72.20 | 16.29 to 31.83 | 21.43 to 34.96 |
+| U2 display | 72.70 to 116.20 | 16.29 to 31.83 | 21.43 to 34.96 |
 
-支架外侧与主板边缘齐平，LED 板居中，按四孔对齐。显示面相对主板倾斜 33.3°，高端朝电池侧。数码管支脚按贴板安装，每只本体用 43.50 × 14.00 × 7.00 的外包实体表示。若实际支脚下有额外垫高，每增加 1.00，显示面上移约 0.836 并向键盘侧移动约 0.549。
+Each display is modeled as a **43.50 × 14.00 × 7.00 mm** body seated flush against the LED board. Each additional 1.00 mm of standoff perpendicular to that board raises the display face by 0.836 mm and moves it 0.549 mm toward the keypad.
 
-## 面板开窗
+## Display window
 
-两只数码管中心距 44.00，中缝 0.50。合并外形沿斜面为 87.50 × 14.00，数码管正面的水平投影为 87.50 × 11.70。以 LED 板正视图左上角为局部原点，向右、向下量，U1、U2 中心分别在 (45.198, 7.404) 和 (89.198, 7.404)。组合中心比主板中线偏左 0.052。
+The display centers are 44.00 mm apart with a 0.50 mm gap between packages. In the plane of the display, the two faces span **87.50 × 14.00 mm**. Their projection onto the mainboard is 87.50 × 11.70 mm. The combined center is 0.052 mm left of the mainboard centerline.
 
-| 双管正面基准 | X | 距后缘 Y | Z |
+Measured from the upper left corner of the LED board along its face, the centers of U1 and U2 are (45.198, 7.404) and (89.198, 7.404). The following points use the mainboard coordinates defined above.
+
+| Point on the display face | X | Y | Z |
 |---|---:|---:|---:|
-| 上边中点 A | 72.448 | 20.130 | 34.964 |
-| 组合中心 C | 72.448 | 25.981 | 31.121 |
-| 下边中点 B | 72.448 | 31.831 | 27.278 |
+| A, midpoint of upper edge | 72.448 | 20.130 | 34.964 |
+| C, center of both displays | 72.448 | 25.981 | 31.121 |
+| B, midpoint of lower edge | 72.448 | 31.831 | 27.278 |
 
-在 CAD 中可选 U1 或 U2 的正面作为平行基准。组合中心为 **(72.448, −25.981, 31.121)**，向外单位法线为 **(0, −0.549023, 0.835807)**。以组合中心沿法线偏移盖板间隙，即得到平行盖板的窗口中心。宽边平行于主板 X 轴。
+In FreeCAD, use the front face of U1 or U2 as a reference plane. The combined center is **(72.448, −25.981, 31.121)** and the outward unit normal is **(0, −0.549023, 0.835807)**. Offset the plane along this normal, keeping the long edge parallel to the mainboard X axis.
 
-- **外形避让示例**　若每边预留 0.50，可先画 88.50 × 15.00 的斜面矩形。此尺寸按数码管外壳计算，透光区域、圆角、观察角度和加工公差需在样壳上确认。
-- **透明盖板示例**　内表面沿法线外移 1.00 时，CAD 中心为 (72.448, −26.530, 31.957)。此时矩形上边的 Z 约为 36.075，尚未计入盖板厚度。窗口上边在斜面方向比 LED 板上缘外伸约 0.096，后侧压边应避开该位置。
-- **接口与指示灯**　实物 CON2 在背面接线。其孔列 X 为 120.437，最靠键盘的孔在 LED 板背面距主板上表面约 15.95，线束弯折仍需考虑下方元件。数码管下方的 D1 至 D7 需另留透光位置。
+- A window for the two displays alone would measure **88.50 × 15.00 mm** with 0.50 mm clearance on each edge. Check the visible area, corner radii and tolerances on a sample.
+- With the inside of a clear cover 1.00 mm above the display face along the normal, its center moves to (72.448, −26.530, 31.957). Its upper edge reaches Z 35.80 before adding the cover thickness. The window extends 0.096 mm beyond the upper edge of the LED board. Keep the retaining lip clear.
+- The rear CON2 pin row sits at X 120.437. The pin nearest the keypad is about 15.95 mm above the mainboard. Allow room for the cable bend.
+- Indicators D1 through D7 sit below the two displays. The [matching enclosure](../enclosure/README.md) uses a larger **108.50 × 31.90 mm** opening so the indicators are visible too.
 
-## 数据与验证范围
+## Source files and verification
 
-- 使用 [左支架](../left_bracket_v1.1.FCStd)、[右支架](../right_bracket_v1.1.FCStd)、[LED 板图](../../hw/sch/retro_sharp506_led/retro_sharp506_led.kicad_pcb) 与 [主板图](../../hw/sch/retro_sharp506_v1.1/retro_sharp506_v1.1.kicad_pcb)。器件外形取自用户提供的 `LED_3661AGG.webp`，图纸标记 R3661。两组 14 个焊盘中心与 2.54 脚距、10.72 排距相符。
-- 采用实物板厚，主板 1.20、LED 板 1.00。两份 KiCad 板图仍标为 1.60。侧槽净高 1.10，复刻时须单独注明实物板厚。
-- STEP 与 FreeCAD 各含六个独立实体。支架底座 6 处、斜面 4 处均按实物 M2.5 紧固。主板和 LED 板的固定孔标称 Ø2.50，按 Ø2.50 圆柱没有名义径向余量，底座居中放置时孔心偏差最大约 0.131。实物已装配，复刻时应核对螺纹实际外径、成品孔径及可调位置。此处未改原有孔。PCB 仅保留相关机械孔、显示器件和排针孔等必要几何。模型未包含完整 PCBA 或紧固件。
-- [配套树脂外壳](../enclosure/README.md) 采用扩大的显示窗口，同时容纳指示灯。上方 88.50 × 15.00 仅为双管独立开窗的示例。
-- 已在 FreeCAD 1.1.4 中检查六个实体的 15 组两两相交体积，均为零。STEP 回读核对了实体数量、体积、重心与整体外包尺寸。
+The model uses the [LED board layout](../../hw/sch/retro_sharp506_led/retro_sharp506_led.kicad_pcb), [v1.1 mainboard layout](../../hw/sch/retro_sharp506_v1.1/retro_sharp506_v1.1.kicad_pcb) and the two bracket models linked above. The [3661AGG package drawing](LED_3661AGG.webp) is an English redraw of the R3661 reference. Use the printed dimensions for layout. Each 14-pad footprint has a 2.54 mm pitch and 10.72 mm row spacing.
+
+The STEP and FreeCAD files each contain six solids. All 15 pairs had zero overlap volume in FreeCAD 1.1.4. Reopening the STEP file confirmed the solid count, volumes, centers of mass and overall dimensions. The PCB models include selected mounting, display and header holes. The models omit the other components and fasteners.

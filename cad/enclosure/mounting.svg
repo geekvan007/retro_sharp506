@@ -2,12 +2,12 @@
 <rect x="0" y="0" width="1640" height="1280" rx="0" fill="#f1f5f6" stroke="none" stroke-width="1.5"/>
 <rect x="0" y="0" width="1640" height="110" rx="0" fill="#192f3c" stroke="none" stroke-width="1.5"/>
 <rect x="46" y="32" width="7" height="47" rx="0" fill="#fb8150" stroke="none" stroke-width="1.5"/>
-<text x="73" y="73" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="49" fill="#ffffff" text-anchor="start">506</text>
-<text x="205" y="70" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="34" fill="#ffffff" text-anchor="start">紧凑外壳  /  装配与开孔</text>
-<text x="1586" y="65" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="24" fill="#c6dfeb" text-anchor="end">V1.1   /   V1.2C   /   V1.3C    ·    151 × 186 × 50.4 mm</text>
+<text x="73" y="73" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="49" fill="#ffffff" text-anchor="start">506</text>
+<text x="205" y="70" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="34" fill="#ffffff" text-anchor="start">Enclosure assembly and openings</text>
+<text x="1586" y="65" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="24" fill="#c6dfeb" text-anchor="end">V1.1   /   V1.2C   /   V1.3C    ·    151 × 186 × 50.4 mm</text>
 <rect x="36" y="136" width="823" height="1108" rx="14" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="69" y="184" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="27" fill="#264c63" text-anchor="start">01    孔位俯视</text>
-<text x="825" y="183" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="end">主板左后角为原点    X →    Y ↓</text>
+<text x="69" y="184" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="27" fill="#264c63" text-anchor="start">01    Mounting points</text>
+<text x="825" y="183" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="end">Rear left origin    X →    Y ↓</text>
 <polygon points="139.91,257.35 807.85,257.35 817.40,266.90 817.40,1094.10 807.85,1103.65 139.91,1103.65 130.35,1094.10 130.35,266.90" fill="#d3e2e9" stroke="#264c63" stroke-width="2"/>
 <polygon points="143.01,264.86 804.74,264.86 809.89,270.01 809.89,1090.99 804.74,1096.14 143.01,1096.14 137.86,1090.99 137.86,270.01" fill="none" stroke="#ffffff" stroke-width="2"/>
 <rect x="144.0" y="271.0" width="659.75" height="819.0" rx="2" fill="#eff6f5" stroke="#6d9791" stroke-width="1.5"/>
@@ -41,12 +41,12 @@
 <rect x="703.96041465" y="534.00883245" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="617.2829146500001" y="534.00883245" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="703.96041465" y="904.50623245" width="81.89999999999999" height="166.075" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
-<text x="744.9104146499999" y="995.5437324499999" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="23" fill="#456272" text-anchor="middle">=</text>
+<text x="744.9104146499999" y="995.5437324499999" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="23" fill="#456272" text-anchor="middle">=</text>
 <rect x="334.13641465" y="534.00883245" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="443.927901" y="643.8003369999999" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="334.13641465" y="990.51033245" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="445.75701465" y="990.51033245" width="166.075" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
-<text x="528.79451465" y="1039.46033245" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="23" fill="#456272" text-anchor="middle">0</text>
+<text x="528.79451465" y="1039.46033245" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="23" fill="#456272" text-anchor="middle">0</text>
 <rect x="334.13641465" y="730.47783245" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="443.927901" y="534.0088370000001" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
 <rect x="160.78141465" y="643.80033245" width="81.89999999999999" height="81.89999999999999" rx="7" fill="#fff" stroke="#c8d5d9" stroke-width="1.5"/>
@@ -57,12 +57,12 @@
 <path d="M130.35 222 L130.35 244" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
 <path d="M817.4 222 L817.4 244" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
 <rect x="431.875" y="212" width="84" height="33" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="473.875" y="236" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#456272" text-anchor="middle">151</text>
+<text x="473.875" y="236" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#456272" text-anchor="middle">151</text>
 <path d="M98 257.35 L98 1103.65" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
 <path d="M91 257.35 L120 257.35" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
 <path d="M91 1103.65 L120 1103.65" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
 <rect x="72" y="660.5" width="49" height="36" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="96" y="686.5" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#456272" text-anchor="middle">186</text>
+<text x="96" y="686.5" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#456272" text-anchor="middle">186</text>
 <circle cx="157.8684" cy="284.4771" r="17.6" fill="#ffffff" stroke="#d05a28" stroke-width="2"/>
 <circle cx="157.8684" cy="284.4771" r="8.0" fill="#d05a28" stroke="none" stroke-width="1.5"/>
 <circle cx="157.8684" cy="284.4771" r="3" fill="#ffffff" stroke="none" stroke-width="1.5"/>
@@ -81,34 +81,34 @@
 <circle cx="430.61359999999996" cy="598.8275" r="12.5" fill="#ffffff" stroke="#097c70" stroke-width="2"/>
 <circle cx="430.61359999999996" cy="598.8275" r="5" fill="#097c70" stroke="none" stroke-width="1.5"/>
 <rect x="451.61359999999996" y="584.8275" width="84" height="29" rx="4" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="455.61359999999996" y="605.8275" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="17" fill="#097c70" text-anchor="start">72.050</text>
+<text x="455.61359999999996" y="605.8275" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="17" fill="#097c70" text-anchor="start">72.050</text>
 <circle cx="430.61359999999996" cy="803.3864" r="12.5" fill="#ffffff" stroke="#097c70" stroke-width="2"/>
 <circle cx="430.61359999999996" cy="803.3864" r="5" fill="#097c70" stroke="none" stroke-width="1.5"/>
 <rect x="451.61359999999996" y="789.3864" width="84" height="29" rx="4" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="455.61359999999996" y="810.3864" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="17" fill="#097c70" text-anchor="start">117.008</text>
+<text x="455.61359999999996" y="810.3864" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="17" fill="#097c70" text-anchor="start">117.008</text>
 <circle cx="430.61359999999996" cy="1007.9453" r="12.5" fill="#ffffff" stroke="#097c70" stroke-width="2"/>
 <circle cx="430.61359999999996" cy="1007.9453" r="5" fill="#097c70" stroke="none" stroke-width="1.5"/>
 <rect x="451.61359999999996" y="993.9453" width="84" height="29" rx="4" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="455.61359999999996" y="1014.9453" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="17" fill="#097c70" text-anchor="start">161.966</text>
+<text x="455.61359999999996" y="1014.9453" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="17" fill="#097c70" text-anchor="start">161.966</text>
 <rect x="602.3316146499999" y="257.35" width="33.214999999999996" height="13" rx="2" fill="#192f3c" stroke="none" stroke-width="1.5"/>
 <rect x="710.83091465" y="257.35" width="45.045" height="13" rx="2" fill="#192f3c" stroke="none" stroke-width="1.5"/>
 <circle cx="692.9039146499999" cy="264.175" r="4.3" fill="#d05a28" stroke="none" stroke-width="1.5"/>
 <circle cx="681.34691465" cy="264.175" r="4.3" fill="#d05a28" stroke="none" stroke-width="1.5"/>
 <rect x="216.8" y="316.5" width="514.15" height="177.45" rx="10" fill="#e0eeed" stroke="none" stroke-width="1.5"/>
-<text x="473.875" y="357.45" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="22" fill="#192f3c" text-anchor="middle">主板 145 × 180 × 1.20</text>
-<text x="473.875" y="398.4" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="18" fill="#d05a28" text-anchor="middle">四角 X  3.048 / 141.986     Y  2.962 / 176.952</text>
-<text x="473.875" y="434.79999999999995" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="18" fill="#097c70" text-anchor="middle">三销 X  62.992    ·    相邻间距 44.958</text>
-<text x="473.875" y="471.2" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="18" fill="#3b7a9d" text-anchor="middle">两侧托台  2.40 × 24    ·    Y  78 – 102</text>
+<text x="473.875" y="357.45" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#192f3c" text-anchor="middle">Mainboard 145 × 180 × 1.20</text>
+<text x="473.875" y="398.4" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="18" fill="#d05a28" text-anchor="middle">Corners   X  3.048 / 141.986    Y  2.962 / 176.952</text>
+<text x="473.875" y="434.79999999999995" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="18" fill="#097c70" text-anchor="middle">3 pins   X  62.992    ·    Pitch 44.958</text>
+<text x="473.875" y="471.2" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="18" fill="#3b7a9d" text-anchor="middle">Edge supports  2.40 × 24    ·    Y  78–102</text>
 <circle cx="105" cy="1164" r="7" fill="#d05a28" stroke="none" stroke-width="1.5"/>
-<text x="121" y="1171" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="20" fill="#192f3c" text-anchor="start">四角穿板锁紧</text>
+<text x="121" y="1171" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="20" fill="#192f3c" text-anchor="start">Corner screws</text>
 <circle cx="353" cy="1164" r="7" fill="#097c70" stroke="none" stroke-width="1.5"/>
-<text x="369" y="1171" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="20" fill="#192f3c" text-anchor="start">中间穿板销</text>
+<text x="369" y="1171" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="20" fill="#192f3c" text-anchor="start">Locating pins</text>
 <circle cx="565" cy="1164" r="7" fill="#3b7a9d" stroke="none" stroke-width="1.5"/>
-<text x="581" y="1171" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="500" font-size="20" fill="#192f3c" text-anchor="start">侧边无孔承托</text>
-<text x="448" y="1211" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="middle">后缘朝上，键帽仅画外廓。图中数字单位均为 mm。</text>
+<text x="581" y="1171" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="20" fill="#192f3c" text-anchor="start">Edge supports</text>
+<text x="448" y="1211" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="middle">Rear edge at top. Keycaps shown in outline. All dimensions in mm.</text>
 <rect x="887" y="136" width="717" height="518" rx="14" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="922" y="184" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="27" fill="#264c63" text-anchor="start">02    前角穿板固定</text>
-<text x="1568" y="183" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="end">局部剖面示意</text>
+<text x="922" y="184" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="27" fill="#264c63" text-anchor="start">02    Front corner fastener</text>
+<text x="1568" y="183" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="end">Section view</text>
 <rect x="1018.0" y="282.0" width="26.0" height="72.0" rx="0" fill="#3b7a9d" stroke="none" stroke-width="1.5"/>
 <rect x="1044.0" y="294.0" width="11.0" height="60.0" rx="0" fill="#d99637" stroke="none" stroke-width="1.5"/>
 <rect x="945.0" y="354" width="100.0" height="24.0" rx="0" fill="#097c70" stroke="none" stroke-width="1.5"/>
@@ -131,30 +131,30 @@
 <path d="M1080 212 L1080 565" stroke="#617987" stroke-width="1" stroke-dasharray="6 5"/>
 <path d="M1132 246.0 L1238 242.0" stroke="#192f3c" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1132" cy="246.0" r="3" fill="#192f3c" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="248.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="start">键帽按到底，距板面 5.40</text>
+<text x="1252" y="248.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="start">Key skirt at full travel  Z 5.40</text>
 <path d="M1132 266.0 L1238 277.0" stroke="#3b7a9d" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1132" cy="266.0" r="3" fill="#3b7a9d" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="283.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#3b7a9d" text-anchor="start">前柱高 4.40，净距 1.00</text>
+<text x="1252" y="283.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#3b7a9d" text-anchor="start">Boss 4.40 high, clearance 1.00</text>
 <path d="M1111 316.0 L1238 320.0" stroke="#d05a28" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1111" cy="316.0" r="3" fill="#d05a28" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="326.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#d05a28" text-anchor="start">铜件 Ø3.60 × 3，底孔 Ø3.40</text>
+<text x="1252" y="326.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#d05a28" text-anchor="start">Insert Ø3.60 × 3, pilot Ø3.40</text>
 <path d="M1167 366.0 L1238 371.0" stroke="#097c70" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1167" cy="366.0" r="3" fill="#097c70" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="377.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#097c70" text-anchor="start">主板厚 1.20，板孔 Ø3.50</text>
+<text x="1252" y="377.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#097c70" text-anchor="start">PCB 1.20 thick, hole Ø3.50</text>
 <path d="M1133 400.0 L1238 415.0" stroke="#264c63" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1133" cy="400.0" r="3" fill="#264c63" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="421.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#264c63" text-anchor="start">下壳承压厚 2.00，通孔 Ø3.00</text>
+<text x="1252" y="421.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#264c63" text-anchor="start">Base 2.00 thick, hole Ø3.00</text>
 <path d="M1130 450.0 L1238 461.0" stroke="#456272" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1130" cy="450.0" r="3" fill="#456272" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="467.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#456272" text-anchor="start">PWM2.5 × 6 × 6</text>
+<text x="1252" y="467.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#456272" text-anchor="start">PWM2.5 × 6 × 6</text>
 <path d="M1167 514.0 L1238 514.0" stroke="#264c63" stroke-width="1.3" stroke-dasharray="none"/>
 <circle cx="1167" cy="514.0" r="3" fill="#264c63" stroke="none" stroke-width="1.5"/>
-<text x="1252" y="520.0" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#264c63" text-anchor="start">沉孔 Ø6.70，深 6.20</text>
+<text x="1252" y="520.0" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#264c63" text-anchor="start">Counterbore Ø6.70 × 6.20 deep</text>
 <rect x="920" y="575" width="653" height="52" rx="6" fill="#edf4f6" stroke="none" stroke-width="1.5"/>
-<text x="1246" y="609" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="21" fill="#264c63" text-anchor="middle">螺丝伸入量    6.00 − 2.00 − 1.20 = 2.80 mm</text>
+<text x="1246" y="609" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="21" fill="#264c63" text-anchor="middle">Thread engagement    6.00 − 2.00 − 1.20 = 2.80 mm</text>
 <rect x="887" y="681" width="717" height="563" rx="14" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<text x="922" y="730" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="700" font-size="27" fill="#264c63" text-anchor="start">03    后壁封闭开孔</text>
-<text x="1568" y="729" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="end">从机背看，X 向左</text>
+<text x="922" y="730" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="27" fill="#264c63" text-anchor="start">03    Rear openings</text>
+<text x="1568" y="729" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="end">Rear view, X increases left</text>
 <rect x="921" y="789" width="650" height="165.60000000000002" rx="4" fill="#d1e1e9" stroke="none" stroke-width="1.5"/>
 <rect x="921" y="954.6" width="650" height="36" rx="0" fill="#264c63" stroke="none" stroke-width="1.5"/>
 <polygon points="1151.85,951.10 987.35,951.10 976.15,939.90 976.15,855.90 987.35,844.70 1151.85,844.70 1163.05,855.90 1163.05,939.90" fill="#8aaab9" stroke="#456272" stroke-width="1"/>
@@ -163,22 +163,22 @@
 <polygon points="1133.30,927.30 1005.90,927.30 1000.30,921.70 1000.30,874.10 1005.90,868.50 1133.30,868.50 1138.90,874.10 1138.90,921.70" fill="#ffffff" stroke="#192f3c" stroke-width="2"/>
 <circle cx="1194.0648780000001" cy="874.141475177657" r="10.5" fill="#d05a28" stroke="#ffffff" stroke-width="1.5"/>
 <circle cx="1229.6248779999999" cy="874.141475177657" r="10.5" fill="#d05a28" stroke="#ffffff" stroke-width="1.5"/>
-<text x="1069.604878" y="775" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="middle">USB-C</text>
+<text x="1069.604878" y="775" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="middle">USB-C</text>
 <path d="M1069.604878 782 L1069.604878 841.9" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
-<text x="1211.8448779999999" y="775" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="middle">D2   D3</text>
+<text x="1211.8448779999999" y="775" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="middle">D2   D3</text>
 <path d="M1211.8448779999999 782 L1211.8448779999999 860.8" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
-<text x="1421.648878" y="775" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="middle">S1</text>
+<text x="1421.648878" y="775" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="19" fill="#192f3c" text-anchor="middle">S1</text>
 <path d="M1421.648878 782 L1421.648878 852.4" stroke="#456272" stroke-width="1.5" stroke-dasharray="none"/>
 <path d="M921 921 L1571 921" stroke="#097c70" stroke-width="1.2" stroke-dasharray="7 6"/>
-<text x="930" y="1036" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="start">USB-C</text>
-<text x="1070" y="1036" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="start">9.90 × 4.20</text>
-<text x="1248" y="1036" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">X 129.528     Z −0.45 至 3.75</text>
-<text x="930" y="1082" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="start">D2 / D3</text>
-<text x="1070" y="1082" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="start">2 × Ø1.50</text>
-<text x="1248" y="1082" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">孔距 2.54     向外上斜 22°</text>
-<text x="930" y="1128" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="start">SS12F23</text>
-<text x="1070" y="1128" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="start">7.30 × 3.90</text>
-<text x="1248" y="1128" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">X 104.382     Z 0.80 至 4.70</text>
-<text x="929" y="1198" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="start">虚线为主板上表面，分壳面 Z −2.40。</text>
-<text x="929" y="1230" font-family="Microsoft YaHei, Microsoft YaHei UI, Arial, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">USB-C 外口 13.35 × 7.60，凹深 1.60，台阶处 12.90 × 7.30。</text>
+<text x="930" y="1036" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="start">USB-C</text>
+<text x="1070" y="1036" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="start">9.90 × 4.20</text>
+<text x="1248" y="1036" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">X 129.528     Z −0.45 to 3.75</text>
+<text x="930" y="1082" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="start">D2 / D3</text>
+<text x="1070" y="1082" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="start">2 × Ø1.50</text>
+<text x="1248" y="1082" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">Pitch 2.54     22° upward</text>
+<text x="930" y="1128" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#264c63" text-anchor="start">SS12F23</text>
+<text x="1070" y="1128" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="20" fill="#192f3c" text-anchor="start">7.30 × 3.90</text>
+<text x="1248" y="1128" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">X 104.382     Z 0.80 to 4.70</text>
+<text x="929" y="1198" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#456272" text-anchor="start">Dashed line at the PCB top. Shell seam at Z −2.40.</text>
+<text x="929" y="1230" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="18" fill="#456272" text-anchor="start">USB-C mouth 13.35 × 7.60, depth 1.60, shoulder 12.90 × 7.30.</text>
 </svg>

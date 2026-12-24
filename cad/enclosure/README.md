@@ -1,99 +1,111 @@
-# Sharp 506 · 共用紧凑双壳 · USB-C 台阶版
+# Retro 506 enclosure
 
-**原台阶版只需更换上壳。** 下壳沿用平直后缘，无需修槽。上壳 USB-C 外侧凹位上下各扩 0.60 mm。建议先打印 [后壁上片](fit-rear-upper.stl) 和 [后壁下片](fit-rear-lower.stl)，对正主板右后角，用实际充电线试插。
+The two shells measure **151 × 186 × 50.4 mm** together, excluding the switch lever, USB plug and feet. This version keeps the stepped USB-C opening and adds 0.60 mm above and below the outer recess. **If you already have the original lower shell with a straight rear edge, replace only the upper shell.**
 
-![烟蓝半透明上壳和深灰底壳，橙色为可选填漆](assembled.jpg)
+[Print files](#print-files) · [USB-C fit](#usb-c-fit) · [Assembly](#assembly) · [Display and bracket dimensions](../assembly/README.md)
 
-壳体外包 **151 × 186 × 50.4 mm**。PCB 每侧到外缘 3.00，名义内侧余量 0.60，主壁与底板均厚 2.40。外形不含拨杆、外接插头或脚垫。底部连续斜面在落地处内收 1.65，末端再作 0.48 × 45° 倒角。键盘前沿和左右边缘分别作 1.60 和 1.80 倒角。图中键帽字符、显示内容、灯色、透光效果及橙色填漆仅作示意。
+![Render of the translucent blue upper shell, dark gray base and optional orange paint](assembled.jpg)
 
-![底壳斜面、周边倒角和四颗沉孔](underside.jpg)
+The mainboard sits 3.00 mm inside each outer edge. The walls and floor are 2.40 mm thick, leaving a nominal 0.60 mm gap around the board. The base tapers inward by 1.65 mm and ends in a 0.48 mm chamfer at 45°. The front and side chamfers around the keypad measure 1.60 and 1.80 mm respectively. The display, key legends, colors and transparency in the renders are illustrative.
 
-## V1.3C 装配爆炸图
+![Tapered base, chamfered edges and four recessed screw heads](underside.jpg)
 
-[高清图](exploded/506-exploded.png) · [离线交互查看](exploded/506-exploded.html) · [FreeCAD 分解模型](exploded/506-exploded.FCStd)
+## Exploded view
 
-在浏览器打开 HTML，拖动旋转，滚轮缩放，滑块调节分解程度。点击零件名可逐组隐藏或显示。查看显示组件时，可先合拢，再隐藏键帽和上壳，切到侧视。
+[Full-resolution drawing](exploded/506-exploded-en.png) · [Offline interactive viewer](exploded/506-exploded.html) · [FreeCAD assembly](exploded/506-exploded.FCStd)
 
-主板使用 V1.3C 生产 STEP 的板形、钻孔及已有元件，按实物板厚 1.20 重建板体，并依据 KiCad 布局补入安装孔和按键等。LED 板厚 1.00，倾角 33.3°。左右支架为便于识别标成橙色。电池座、开关、轴体、键帽和部分元件为简化外形，数字和灯色仅示意，省略了螺丝与线束。分层间距方便观察，实际装配顺序见下文。打印请使用单件 STL。
+Download the HTML file and open it in a browser. Drag to rotate, scroll to zoom, and move the slider to separate the parts. Select a part name to hide or show it. For a side view of the display assembly, select **Assembled**, hide the keycaps and upper shell, then select **Side**.
 
-## 适用板型
+The model uses the v1.3C production STEP file for the board outline, holes and available components. The board thickness follows the physical build at 1.20 mm. The KiCad layout supplies additional mounting and switch positions. The orange brackets support the 1.00 mm LED board at 33.3°. The battery holder, switches, keycaps and some electronic components use simplified shapes. The view omits wiring and screws. Follow the [assembly steps](#assembly) for the actual insertion sequence.
 
-按实物反馈，V1.1、V1.2 和 V1.3C 沿用同一机械结构。已比对 [V1.1](../../hw/sch/retro_sharp506_v1.1/retro_sharp506_v1.1.kicad_pcb)、[V1.2C 机械数据](v1.2C-mechanical.json) 和 [V1.3C](../../hw/sch/retro_506_mcu/retro_506_mcu.kicad_pcb)。三版的 145 × 180 板框、22 个大孔、40 个键轴以及 S1、U9、D2、D3、U16、J2 的位置和方向一致。V1.2 系列采用 KiCad 本地历史中丝印为 V1.2C 的已保存快照 `1c88dc6` 校对。对其他小版本，按实物沿用相同孔位。
+## Board compatibility
 
-V1.1 显示板下方的电容已由实物确认可装配。上壳在右支架旁保持连续内壁，取消了此前按假定高度设置的避让槽。各版本使用相同的上壳和下壳。零件位号会随主板改版变化。
+The v1.1, v1.2 and v1.3C boards share the same mounting arrangement. A comparison of the [v1.1 layout](../../hw/sch/retro_sharp506_v1.1/retro_sharp506_v1.1.kicad_pcb), [v1.2C mechanical data](v1.2C-mechanical.json) and [v1.3C layout](../../hw/sch/retro_506_mcu/retro_506_mcu.kicad_pcb) confirmed the 145 × 180 mm outline, 22 large holes and 40 key switch locations. S1, U9, D2, D3, U16 and J2 also share the same positions and orientations.
 
-## 先试配，再打印整壳
+The v1.2 comparison uses a local KiCad history snapshot (`1c88dc6`) with v1.2C on the silkscreen. Compatibility with other minor revisions follows the reported physical build. Reference designators may vary. The capacitor under the v1.1 display clears the installed assembly, so the upper shell has a continuous wall beside the right bracket.
 
-| 文件 | 用途 |
+## Print files
+
+All dimensions are in millimeters. Print at **100% scale**. Each STL has its lowest point at Z = 0. Use the STEP file for assembled positions. Start with the rear panel samples and your actual charging cable.
+
+| Part | Files | What to check |
+|---|---|---|
+| Two shells | [Upper](upper.stl) · [Lower](lower.stl) | Print one of each. |
+| LED board brackets | [Left](../left_bracket_v1.1.stl) · [Right](../right_bracket_v1.1.stl) | Print the two mirrored parts. The PCB slot is 1.10 mm high. |
+| Insert gauge | [STL](insert-gauge.stl) | From the clipped end, the holes are Ø3.20, 3.30, 3.40, 3.50 and 3.60, all 3.60 deep. Use the same material, orientation and finishing process as the upper shell. |
+| Rear panel | [Upper](fit-rear-upper.stl) · [Lower](fit-rear-lower.stl) | Align the rear right mounting hole. Test plug insertion, switch travel, both indicators and the corner fastener. |
+| Front left corner | [Upper](fit-left-upper.stl) · [Lower](fit-left-lower.stl) | Check the screw and insert fit and press the nearby keys fully. |
+| Front right corner | [Upper](fit-right-upper.stl) · [Lower](fit-right-lower.stl) | Repeat at the right corner. The cut faces on all three test pieces mark the limits of the samples. |
+| Optional clear cover | [DXF](lens-optional.dxf) · [STL](lens-optional.stl) | 111.8 × 35.2 × 1.0 with 2.50 corner cuts. The seat is 1.30 deep with 0.35 clearance per side. The inner face sits 2.20 above the displays. |
+
+The [STEP file](enclosure.step) contains three solids for the two shells and the cover. The [FreeCAD model](enclosure-usb69.FCStd) also shows both boards, brackets, displays, keycaps, switches, connectors and fasteners. See the [mounting drawing](mounting.svg) and [build script](build.py) for details.
+
+### Brass inserts and screws
+
+Use four **M2.5 × 3 mm** knurled brass inserts with a maximum outside diameter of **3.60 mm**. Each pilot hole is Ø3.40 mm, 3.60 mm deep, with a short lead-in chamfer. Seat the inserts flush with the upper shell's PCB contact surface. The model shows the 0.20 mm diametral interference before installation and 0.60 mm of space below each insert.
+
+- **Thermoplastic suitable for heat setting.** Test the gauge first, then the front corner samples. Check that each insert sits flush, resists rotation and leaves no raised rim on the boss.
+- **Standard clear SLA resin.** Wash and fully post-cure the part. Use the gauge to find a slip fit with room for a thin adhesive layer. Enlarge the pilots concentrically to that diameter, keeping the 3.60 mm depth. Bond the inserts and keep adhesive out of the threads. Avoid heat setting or forcing them in. See [Formlabs' guide to threaded inserts](https://formlabs.com/blog/adding-screw-threads-3d-printed-parts/).
+- **Fasteners.** Use four PWM2.5 × 6 × 6 screws. The lower shell has Ø3.00 through holes and Ø6.70 flat-bottom counterbores 6.20 deep. A 6.00 shank passes through 2.00 of plastic and 1.20 of PCB, leaving 2.80 of thread engagement. The model assumes Ø6.00 heads, 2.50 high. Check the actual head size, shank length and usable thread depth before assembly. Keep the existing bracket fasteners.
+
+## Mounting and clearances
+
+![Inside faces of the upper and lower shells](interior.jpg)
+
+![Corner screws, center pins, edge supports and rear panel openings](mounting.svg)
+
+The origin is the top surface at the rear left corner of the mainboard. X increases to the right, Y toward the keypad and Z upward. The FreeCAD and STEP files use **negative Y** toward the keypad.
+
+| Feature | Dimensions and location |
 |---|---|
-| [上壳 STL](upper.stl) · [下壳 STL](lower.stl) | 正式打印各一件。全部 STL 为毫米、原尺寸，分别平移到最低点 Z = 0。装配坐标以 STEP 为准 |
-| [试孔片](insert-gauge.stl) | 从切角端向另一端依次为 Ø3.20、3.30、3.40、3.50、3.60，深 3.60。使用与上壳相同的材料、方向、后处理 |
-| 后壁 [上](fit-rear-upper.stl) · [下](fit-rear-lower.stl) | 用右后角板孔对正，检查充电线、滑钮行程及两灯透光。保留后壁局部及一组紧固结构 |
-| 前左角 [上](fit-left-upper.stl) · [下](fit-left-lower.stl) 和前右角 [上](fit-right-upper.stl) · [下](fit-right-lower.stl) | 按相应角孔试装，检查键帽按到底、螺丝和铜件。三组局部试件均从正式壳截取，切断面是试验边界 |
-| 透明盖片 [DXF](lens-optional.dxf) · [STL](lens-optional.stl) | 可选 111.8 × 35.2 × 1.0，四角切角 2.50。台阶深 1.30，单边余量 0.35，内表面距数码管 2.20 |
-| [STEP](enclosure.step) · [FreeCAD](enclosure-usb69.FCStd) | STEP 含上壳、下壳和透明片三个独立实体。FreeCAD 另含两块板、支架、显示模块、键帽、轴体、接口及紧固件的参考几何 |
-| [孔位与剖面图](mounting.svg) · [建模脚本](build.py) | 尺寸以表格及 CAD 为准。参考基准见[显示组件](../assembly/README.md) |
+| Four corner screws | X 3.048 or 141.986, Y 2.962 or 176.952. Each screw passes through the lower shell and an existing Ø3.50 PCB hole into an upper shell insert. Only the corners take screws. |
+| Three locating pins | X 62.992, Y 72.050, 117.008 and 161.966. The lower supports end at Z −1.20. The Ø2.00 pins pass through Ø2.50 board holes and end at Z 1.80. The upper stops sit at Z 0.12. Their Ø2.50 blind holes end at Z 2.30, leaving 0.50 above the pins. |
+| Edge supports | X 0 to 2.40 and 142.60 to 145, Y 78 to 102. Each unthreaded support measures 2.40 × 24 with 0.12 clearance above the PCB. |
+| Keycaps and front bosses | Standard caps measure 18 × 18 and double caps 18 × 36.5. Both are 9 high. The 0 key is horizontal and the equals key vertical. At full travel, the skirt sits at Z 5.40 and the front boss at Z 4.40, leaving 1.00. The minimum modeled clearance across all 40 keycaps during travel is about 0.976. |
+| Display | The 1.00 LED board sits at 33.3° with both 3661AGG modules flush against it. The 108.50 × 31.90 opening covers the digits and indicators. CON2 and its cable face the back of the board. |
 
-### 铜件与打印材料
+## Rear panel
 
-- 四角统一使用 **M2.5 × 3，滚花最大外径 3.60** 的铜螺母。底孔 Ø3.40 深 3.60，入口有短导角。名义直径过盈为 0.20，是热熔试配值。铜件与上壳压板面齐平，孔底余量 0.60。FreeCAD 中铜件按原始外径绘制，装入前与底孔的局部重叠表示预留的过盈。
-- **采用热熔时，上壳要选可热熔嵌件的热塑性材料。** 先用试孔片确认铜件能平齐、无鼓包且不会跟转，再试前角件。孔径随材料和设备调整，尤其要确认前柱顶面没有隆起。
-- **普通透明 SLA 光固化树脂需改用胶装。** 先清洗、彻底后固化，再用试孔片确认尺寸。将正式壳的 Ø3.40 预孔同轴修到铜件能自然滑入、可留薄胶层的实测孔径，限深 3.60，保护内螺纹。不要直接热熔或硬压。参见 [Formlabs 对热固性树脂中铜嵌件的安装建议](https://formlabs.com/blog/adding-screw-threads-3d-printed-parts/)。
-- 使用现有 **PWM2.5 × 6 × 6 四颗**。下壳 Ø3.00 通孔，平底沉孔 Ø6.70 深 6.20。承压厚度 2.00 加主板厚 1.20，头下长 6.00 可进入铜件 2.80。按螺丝头 Ø6.00、高 2.50 校核。核对实物头下长、铜件可用牙深、头径及头高，不建议换长。支架原有紧固件沿用实物。
+![Rear of the enclosure](rear.jpg)
 
-## 四角锁紧与中部支承
+![USB-C port, charging indicators D2 and D3, and S1 slide switch](indicators.jpg)
 
-![上壳内侧与下壳内侧](interior.jpg)
+The upper shell surrounds both openings. The seam stays at Z −2.40. The inner USB-C opening, switch opening and indicator holes retain their original sizes.
 
-![四角穿板锁紧、中线穿板销、后壁孔位和螺丝剖面](mounting.svg)
-
-坐标原点为主板左后角上表面，X 向右，Y 从后缘向键盘，Z 向上。FreeCAD 和 STEP 采用负 Y 指向键盘。以下单位均为 mm。
-
-| 特征 | 尺寸和位置 |
+| Feature | Location and opening |
 |---|---|
-| 四角共轴固定 | X 3.048、141.986 各配 Y 2.962、176.952。螺丝穿过下壳及主板原有的 Ø3.50 孔，锁入上壳铜件。其余孔均不加合壳螺丝 |
-| 中线三支点 | X 62.992，Y 72.050、117.008、161.966。下壳托柱顶面 Z −1.20，Ø2.00 销穿过主板 Ø2.50 孔，销端 Z 1.80。上壳限位面 Z 0.12，Ø2.50 盲孔底 Z 2.30。销端余量 0.50 |
-| 两侧中托 | X 0 至 2.40、142.60 至 145，Y 78 至 102。每侧承托 2.40 × 24，上方留 0.12。无螺孔 |
-| 键帽和前柱 | 普通 18 × 18，双键 18 × 36.5，高 9。长 0 横向、长 = 纵向。按到底帽裙实测 Z 5.40，前柱台阶 Z 4.40，竖向余量 1.00。40 个键帽扫掠体距壳最近约 0.976 |
-| 显示区域 | LED 板厚 1.00，倾角 33.3°，两只 3661AGG 按贴板安装。净窗 108.50 × 31.90，覆盖数码管及下方指示区域。CON2 排针和线束朝背面 |
+| U9 USB-C receptacle | X 129.528. The measured metal housing is 9.00 × 3.30. With its bottom on the mainboard, the center is at Z 1.65. The inner opening is **9.90 × 4.20**, Z −0.45 to 3.75. |
+| USB-C recess | The outer opening increased from 13.35 × 6.40 to **13.35 × 7.60**, Z −2.15 to 5.45. The recess remains 1.60 deep. At the shoulder, the opening increased from 12.90 × 6.10 to **12.90 × 7.30**, Z −2.00 to 5.30. |
+| S1 slide switch | X 104.382. The [SS12F23 drawing (English redraw)](../../hw/sch/retro_506_mcu/Sharp506.pretty/SS12F23.jpg) shows a 3.00 square lever with 3.50 travel, sweeping a width of 6.50. The **7.30 × 3.90** opening spans Z 0.80 to 4.70, centered on the 5.50 body. The outer recess is 1.25 deep. |
+| D2 and D3 indicators | X 120.638 and 118.098, Y 3.304, pitch 2.54. Two **Ø1.50** holes slope up 22° toward the rear from the LED surface at Z 0.80. View from slightly above. A thin filter film can be fitted inside. |
 
-## 后壁封闭孔
+### USB-C fit
 
-![机背全貌](rear.jpg)
+![Rear opening and center section showing the plug against the shoulder](usb-fit.svg)
 
-![从机背观察 USB-C、D2、D3 和拨杆，灯色仅为示意](indicators.jpg)
+A centered **6.90 mm** plug overmold has 0.35 mm clearance above and below at the mouth and 0.20 mm at the shoulder. The height check used an 11.60 mm wide gauge. A plug that stays **14.00 mm wide** at its nose will catch on the sides. Check the width and corner radii over the first 1.60 mm of the overmold.
 
-![USB-C 外侧凹位、原内孔及包胶抵达台阶时的中心剖面](usb-fit.svg)
+The footprint puts the receptacle face about 0.456 mm beyond the PCB edge. This leaves **0.94 mm** between the shoulder and the receptacle. Fully insert the cable into the bare board and measure the gap from the overmold to the receptacle face. If it is less than 0.94 mm, the shoulder may limit insertion. Verify insertion depth and charging with the printed samples.
 
-两个接口都由上壳独立围合，分壳面 Z −2.40。USB-C 与拨杆的内孔尺寸不变，充电指示灯孔不变。
+The narrow strip above the seam measures 0.25 mm at the mouth and 0.40 mm at the shoulder. The inner sill is 0.80 mm thick and 1.95 mm high. Keep print supports away from the thin outer edge. Use the straight rear edge on the lower shell. If you have a lower shell with a local notch from the through-opening revision, use the [current lower shell](lower.stl).
 
-| 项目 | 位置和开孔 |
-|---|---|
-| U9 USB-C | X 129.528。实测母座金属壳 9.00 × 3.30，按下边贴主板、中心 Z 1.65。内孔 **9.90 × 4.20**，Z −0.45 至 3.75 |
-| USB-C 外侧凹位 | 口沿由 13.35 × 6.40 改为 **13.35 × 7.60**，Z −2.15 至 5.45。凹深仍为 1.60，台阶处由 12.90 × 6.10 改为 **12.90 × 7.30**，Z −2.00 至 5.30 |
-| S1 拨杆 | X 104.382。按项目 [SS12F23 尺寸图](../../hw/sch/retro_506_mcu/Sharp506.pretty/SS12F23.jpg)，方柄 3.00，行程 3.50，运动宽 6.50。按 5.50 厚本体居中，净孔 **7.30 × 3.90**，Z 0.80 至 4.70。外侧浅凹深 1.25 |
-| 充电灯 D2、D3 | X 120.638、118.098，距后缘 3.304，孔距 2.54。两孔各 **Ø1.50**，以发光面 Z 0.80 为基准，向机背外侧上仰 22°。建议从斜上方观察，可按需在内侧贴薄滤光膜 |
+## Assembly
 
-**插头试配**　包胶高 6.90，居中时口沿上下各留 0.35，台阶处上下各留 0.20。模型沿用原 11.60 宽的量块校验高度。14.00 为此前暂估宽度，若包胶前端等宽 14.00，两侧会被挡住。请检查进入凹位的前 1.60 长度内的实际宽度和圆角。
+1. Install the inserts and place the upper shell upside down on a soft pad. Leave the lower shell, keycaps and cover off. Fit the switches, brackets and display to the mainboard and tuck the display cable behind it.
+2. **Insert the connector edge first.** Raise the keypad edge about 7.5°. Start with the board about 3 mm toward the keypad so the lever clears the rear wall. Align the connectors with their openings and slide the tilted board toward the rear. Lower the keypad edge slowly. Keep pressure off the lever.
+3. Check that the board sits on all four corners and both edge supports. Align all three pins with the center holes and lower them straight into the upper shell's blind holes. Allow for solder joints, bracket screws and wiring. The space under the PCB is 5.80 mm above the floor and 4.35 mm above the center rib.
+4. Start all four screws from below, then tighten gently in a diagonal pattern. If the seam opens, check the pins and wiring. Turn the unit upright and install the keycaps and optional cover. Press every key fully and check the switch, USB-C cable and charging indicators.
 
-母座按封装前伸约 0.456，包胶抵住台阶后，金属头还需跨过约 **0.94** 才到母座端面。可在裸板上将实物插到位，量包胶前端到母座端面的距离。若小于 0.94，台阶仍可能限制插深。试件上再核对实际插入深度与充电连接。
+## Verification and rebuild
 
-外口底边到分壳面的最小留料为 0.25，台阶处为 0.40，内侧仍保留厚 0.80、高 1.95 的横边。打印和拆支撑时避开外口薄边。本版下壳与原台阶版相同，若使用过局部开槽的直通孔版下壳，请换回平直后缘的下壳。
+FreeCAD 1.1.4 checks covered the four corner holes, three locating holes, support surfaces, both shells, cover and six display assembly solids. The checks also included all 40 switches and keycap travel, both SM1 positions, a simplified Ø12.2 × 6.5 envelope for BZ1 on the MCU board, the screw paths, both rear sills and the two indicator light paths.
 
-## 装配顺序
+The insertion check found no interference at 26 sampled positions during approach, rearward travel and lowering. The model assumes 4 mm of key travel and omits some components, solder joints and wiring. The samples do not establish clearance throughout the full motion, printing tolerances or part strength. The enclosure has yet to be physically test-printed.
 
-1. 完成铜件试装。将上壳翻转放在软垫上，先不装下壳、键帽和透明片。将已装轴体、支架和显示组件的主板作为整体，收好背面线束。
-2. **接口侧先入，键盘前缘抬起约 7.5°。** 主板先向键盘方向错开约 3 mm，使拨杆越过后壁内侧。对准孔高后，保持倾角向后平移，让拨杆和 USB-C 对准各自开孔，再绕后缘缓慢放平。避免把拨杆当作支点。
-3. 检查四角和两侧贴合。下壳三销同时对正主板中间三个孔，垂直合入上壳盲孔。主板底面至底壳内面净高 5.80，中央加强筋处 4.35。检查焊脚、支架螺丝和线束。
-4. 从底面将四颗螺丝先全部带牙，再对角轻锁。若分壳面张开，先查定位销和线束。翻回正面后安装键帽和可选盖片，逐个按到底，检查拨动、插拔与充电显示。
+The script reads two mainboard layouts, the v1.2C mechanical data, the LED layout and the reference model in [assembly](../assembly/README.md). It builds the shells, clear cover, fit samples and insert gauge, checks that the STL meshes are watertight and reopens the STEP export for comparison. The illustrations and exploded views are generated separately.
 
-## 校核及复现
-
-在 FreeCAD 1.1.4 中核对四个角孔与三个中线孔的孔心、直径、支承面、上下壳、盖片及六个基准实体。检查了 40 个轴体和键帽包络、SM1 两种位置的合并范围、MCU 版 BZ1 的 Ø12.2 × 6.5 简化包络、螺丝路径、两个封闭孔下方横边与两路透光路径。斜插装配对入壳、平移及放平过程抽样 26 个位置，未发现模型内干涉。未覆盖全部器件、焊点和线束形状，抽样检查也不能保证连续运动、打印公差或实物强度。键帽静止位置按 4 mm 行程示意。外壳尚未实打。
-
-脚本读取两份主板图、V1.2C 机械数据、显示板图和相邻 assembly 目录的参考模型，输出壳体、透明片、局部试件和试孔片，检查 STL 封闭性并回读 STEP。效果图与装配图单独生成。在本目录执行以下命令可复查装配过程。
+Run the following command from this directory in PowerShell. Adjust the path to the Python interpreter bundled with FreeCAD.
 
 ```powershell
 & 'D:\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\bin\python.exe' -B .\build.py --motion
 ```
-

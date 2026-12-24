@@ -47,7 +47,7 @@ The [left bracket](cad/left_bracket_v1.1.FCStd) and [right bracket](cad/right_br
 
 ![Exploded view of the keycaps, upper shell, LED board, two display brackets, v1.3C mainboard and lower shell](cad/enclosure/exploded/506-exploded-en.png)
 
-[Enclosure STEP](cad/enclosure/enclosure.step) · [FreeCAD model](cad/enclosure/enclosure-usb69.FCStd) · [Exploded FreeCAD model](cad/enclosure/exploded/506-exploded.FCStd) · [Printing and assembly notes (Chinese)](cad/enclosure/README.md)
+[Display dimensions](cad/assembly/README.md) · [Printing and assembly guide](cad/enclosure/README.md) · [Enclosure STEP](cad/enclosure/enclosure.step) · [FreeCAD model](cad/enclosure/enclosure-usb69.FCStd) · [Exploded FreeCAD model](cad/enclosure/exploded/506-exploded.FCStd)
 
 ---
 

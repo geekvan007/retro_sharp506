@@ -3438,7 +3438,7 @@
 				)
 			)
 		)
-		(property "Description" "逻辑电路的归属系列:-;逻辑类型:-;输出类型:-;元件数:-;每元件位数:-;"
+		(property "Description" "Logic family:-;Logic type:-;Output type:-;Number of elements:-;Bits per element:-;"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -4729,7 +4729,7 @@
 				)
 			)
 		)
-		(property "Description" "逻辑电路的归属系列:-;逻辑类型:-;输出类型:-;元件数:-;每元件位数:-;"
+		(property "Description" "Logic family:-;Logic type:-;Output type:-;Number of elements:-;Bits per element:-;"
 			(at 0 0 270)
 			(layer "B.Fab")
 			(hide yes)
@@ -5230,7 +5230,7 @@
 				)
 			)
 		)
-		(property "Description" "逻辑电路的归属系列:-;逻辑类型:-;输出类型:-;元件数:-;每元件位数:-;"
+		(property "Description" "Logic family:-;Logic type:-;Output type:-;Number of elements:-;Bits per element:-;"
 			(at 0 0 270)
 			(layer "B.Fab")
 			(hide yes)

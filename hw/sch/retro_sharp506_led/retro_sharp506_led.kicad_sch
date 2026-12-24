@@ -5831,7 +5831,7 @@
 				)
 			)
 		)
-		(property "Description" "逻辑电路的归属系列:-;逻辑类型:-;输出类型:-;元件数:-;每元件位数:-;"
+		(property "Description" "Logic family:-;Logic type:-;Output type:-;Number of elements:-;Bits per element:-;"
 			(at 167.64 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -6566,7 +6566,7 @@
 				)
 			)
 		)
-		(property "Description" "逻辑电路的归属系列:-;逻辑类型:-;输出类型:-;元件数:-;每元件位数:-;"
+		(property "Description" "Logic family:-;Logic type:-;Output type:-;Number of elements:-;Bits per element:-;"
 			(at 363.22 238.76 0)
 			(hide yes)
 			(show_name no)
@@ -7233,7 +7233,7 @@
 				)
 			)
 		)
-		(property "Description" "逻辑电路的归属系列:-;逻辑类型:-;输出类型:-;元件数:-;每元件位数:-;"
+		(property "Description" "Logic family:-;Logic type:-;Output type:-;Number of elements:-;Bits per element:-;"
 			(at 259.08 167.64 0)
 			(hide yes)
 			(show_name no)

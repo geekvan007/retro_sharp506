@@ -5645,7 +5645,7 @@
 				)
 			)
 		)
-		(property "Source_Path" "C:\\DOCUMENTS AND SETTINGS\\THINK\\桌面\\WEEKEN\\2.DSN"
+		(property "Source_Path" "C:\\DOCUMENTS AND SETTINGS\\THINK\\Desktop\\WEEKEN\\2.DSN"
 			(at 289.56 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -5656,7 +5656,7 @@
 				)
 			)
 		)
-		(property "Part_Type" "功率电感"
+		(property "Part_Type" "Power inductor"
 			(at 289.56 259.08 0)
 			(hide yes)
 			(show_name no)

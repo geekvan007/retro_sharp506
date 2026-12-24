@@ -3994,7 +3994,7 @@
 				)
 			)
 		)
-		(property "Source_Path" "C:\\DOCUMENTS AND SETTINGS\\THINK\\桌面\\WEEKEN\\2.DSN"
+		(property "Source_Path" "C:\\DOCUMENTS AND SETTINGS\\THINK\\Desktop\\WEEKEN\\2.DSN"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -4006,7 +4006,7 @@
 				)
 			)
 		)
-		(property "Part_Type" "功率电感"
+		(property "Part_Type" "Power inductor"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)

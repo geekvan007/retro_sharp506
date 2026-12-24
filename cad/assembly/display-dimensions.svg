@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1330" viewBox="0 0 1800 1330"><rect width="100%" height="100%" fill="white"/><g font-family="Microsoft YaHei, SimHei, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1330" viewBox="0 0 1800 1330"><rect width="100%" height="100%" fill="white"/><g font-family="Arial, Helvetica, sans-serif" stroke-linejoin="round" stroke-linecap="round">
 <text x="56" y="54" font-size="19" fill="#08745f" font-weight="700" text-anchor="start" transform="rotate(0 56 54)">RETRO   /   SHARP 506      •      V1.1   /   V1.2C   /   V1.3C</text>
-<text x="56" y="106" font-size="37" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 56 106)">显示组件外围尺寸与面板定位</text>
-<text x="1740" y="55" font-size="24" fill="#142f40" font-weight="700" text-anchor="end" transform="rotate(0 1740 55)">主板与显示组件    145.00 × 180.00 × 36.16 mm</text>
-<text x="1740" y="100" font-size="19" fill="#476978" font-weight="400" text-anchor="end" transform="rotate(0 1740 100)">主板 1.20    /    LED 板 1.00    /    两只 3661AGG 贴板安装</text>
+<text x="56" y="106" font-size="37" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 56 106)">Display assembly and window position</text>
+<text x="1740" y="55" font-size="24" fill="#142f40" font-weight="700" text-anchor="end" transform="rotate(0 1740 55)">Mainboard and display   145.00 × 180.00 × 36.16 mm</text>
+<text x="1740" y="100" font-size="19" fill="#476978" font-weight="400" text-anchor="end" transform="rotate(0 1740 100)">Mainboard 1.20    /    LED board 1.00    /    Two flush-mounted 3661AGG displays</text>
 <polyline points="56.00,138.00 1744.00,138.00" stroke="#142f40" fill="none" stroke-width="2" stroke-dasharray="none"/>
 <polyline points="1004.00,164.00 1004.00,1244.00" stroke="#cfdee2" fill="none" stroke-width="1.5" stroke-dasharray="none"/>
 <polyline points="56.00,787.00 1744.00,787.00" stroke="#cfdee2" fill="none" stroke-width="1.5" stroke-dasharray="none"/>
 <text x="56" y="190" font-size="24" fill="#08745f" font-weight="700" text-anchor="start" transform="rotate(0 56 190)">01</text>
-<text x="111" y="190" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 111 190)">侧视   /   主板上表面为高度零点</text>
-<text x="964" y="189" font-size="18" fill="#476978" font-weight="400" text-anchor="end" transform="rotate(0 964 189)">后缘在左，键盘侧在右</text>
+<text x="111" y="190" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 111 190)">Side view   /   Mainboard top at Z = 0</text>
+<text x="964" y="189" font-size="18" fill="#476978" font-weight="400" text-anchor="end" transform="rotate(0 964 189)">Rear at left, keypad at right</text>
 <polygon points="449.35,361.39 814.35,601.15 814.35,643.04 814.35,657.00 773.86,657.00 773.86,595.57 743.14,595.57 743.14,657.00 438.76,657.00 438.76,601.15 452.28,601.15 454.40,600.95 456.44,600.35 458.33,599.37 460.00,598.06 461.39,596.45 462.45,594.60 463.14,592.59 463.44,590.49 463.34,588.36 462.83,586.30 461.94,584.36 460.70,582.64 460.18,582.08 456.12,578.02 451.50,573.11 447.19,567.94 443.19,562.52 439.54,556.86 436.22,551.00 433.27,544.94 430.69,538.72 428.49,532.36 426.67,525.87 425.25,519.29 424.23,512.63 423.61,505.93 423.40,499.03 423.40,375.40 423.60,372.80 424.21,370.26 425.19,367.85 426.55,365.62 428.23,363.63 430.19,361.92 432.40,360.54 434.80,359.52 437.33,358.88 439.92,358.64 442.52,358.81 445.07,359.38 447.49,360.33 449.35,361.39" fill="#deeaf3" stroke="#99b4cc" stroke-width="1.5"/>
 <polygon points="408.04,601.15 408.04,657.00 311.70,657.00 311.70,601.15 408.04,601.15" fill="#deeaf3" stroke="#99b4cc" stroke-width="1.5"/>
 <rect x="311.7" y="601.15" width="502.65" height="55.85" fill="#c0d4e7" stroke="#385f89" stroke-width="1.8"/>
@@ -37,7 +37,7 @@
 <polyline points="195.00,670.40 86.00,670.40" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <polyline points="88.00,675.40 96.00,665.40" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="92.00,266.45 92.00,670.40" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
-<text x="83" y="468.4264381695043" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(-90 83 468.4264381695043)">总高 36.16</text>
+<text x="83" y="468.4264381695043" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(-90 83 468.4264381695043)">36.16 overall</text>
 <polyline points="418.85,266.45 151.00,266.45" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <polyline points="153.00,271.45 161.00,261.45" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="418.85,657.00 151.00,657.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
@@ -46,16 +46,16 @@
 <text x="148" y="461.7244381695043" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(-90 148 461.7244381695043)">34.96</text>
 <polyline points="529.10,380.37 668.00,294.00 898.00,294.00" stroke="#ad5b0a" fill="none" stroke-width="1.4" stroke-dasharray="none"/>
 <circle cx="529.10" cy="380.37" r="3" fill="#ad5b0a" stroke="none" stroke-width="1.5"/>
-<text x="898" y="286" font-size="19" fill="#ad5b0a" font-weight="600" text-anchor="end" transform="rotate(0 898 286)">数码管厚 7.00</text>
+<text x="898" y="286" font-size="19" fill="#ad5b0a" font-weight="600" text-anchor="end" transform="rotate(0 898 286)">Display 7.00</text>
 <polyline points="611.55,482.63 741.00,411.00 905.00,411.00" stroke="#08745f" fill="none" stroke-width="1.4" stroke-dasharray="none"/>
 <circle cx="611.55" cy="482.63" r="3" fill="#08745f" stroke="none" stroke-width="1.5"/>
-<text x="905" y="403" font-size="19" fill="#08745f" font-weight="600" text-anchor="end" transform="rotate(0 905 403)">LED 板厚 1.00</text>
+<text x="905" y="403" font-size="19" fill="#08745f" font-weight="600" text-anchor="end" transform="rotate(0 905 403)">LED PCB 1.00</text>
 <polyline points="892.54,663.70 903.00,625.00 954.00,625.00" stroke="#08745f" fill="none" stroke-width="1.4" stroke-dasharray="none"/>
 <circle cx="892.54" cy="663.70" r="3" fill="#08745f" stroke="none" stroke-width="1.5"/>
-<text x="954" y="617" font-size="18" fill="#08745f" font-weight="600" text-anchor="end" transform="rotate(0 954 617)">主板 1.20</text>
+<text x="954" y="617" font-size="18" fill="#08745f" font-weight="600" text-anchor="end" transform="rotate(0 954 617)">Main PCB 1.20</text>
 <polyline points="479.25,528.54 384.00,509.00 282.00,509.00" stroke="#385f89" fill="none" stroke-width="1.4" stroke-dasharray="none"/>
 <circle cx="479.25" cy="528.54" r="3" fill="#385f89" stroke="none" stroke-width="1.5"/>
-<text x="282" y="501" font-size="18" fill="#385f89" font-weight="600" text-anchor="start" transform="rotate(0 282 501)">左支架</text>
+<text x="282" y="501" font-size="18" fill="#385f89" font-weight="600" text-anchor="start" transform="rotate(0 282 501)">Left bracket</text>
 <polyline points="724.45,570.16 856.65,657.00" stroke="#08745f" fill="none" stroke-width="1.5" stroke-dasharray="6,4"/>
 <polyline points="728.65,657.00 728.67,654.93 728.72,652.87 728.80,650.80 728.92,648.74 729.07,646.68 729.25,644.62 729.47,642.57 729.72,640.51 730.00,638.47 730.32,636.42 730.67,634.39 731.05,632.36 731.46,630.33 731.91,628.32 732.39,626.31 732.90,624.30 733.44,622.31 734.02,620.32 734.63,618.35 735.27,616.39 735.94,614.43 736.64,612.49 737.38,610.56 738.14,608.64 738.94,606.73 739.76,604.84 740.62,602.96 741.51,601.09 742.43,599.24 743.37,597.40 744.35,595.58 745.36,593.78 746.39,591.99 747.46,590.22 748.55,588.46 749.67,586.73" stroke="#08745f" fill="none" stroke-width="2" stroke-dasharray="none"/>
 <text x="675.652406980691" y="635.0" font-size="21" fill="#08745f" font-weight="700" text-anchor="middle" transform="rotate(0 675.652406980691 635.0)">33.3°</text>
@@ -64,46 +64,46 @@
 <polyline points="814.35,675.00 814.35,729.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <polyline points="810.35,728.00 818.35,718.00" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="311.70,723.00 814.35,723.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
-<text x="563.025" y="715" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(0 563.025 715)">底座长 45.00</text>
+<text x="563.025" y="715" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(0 563.025 715)">Base 45.00</text>
 <polyline points="200.00,675.00 200.00,729.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <polyline points="196.00,728.00 204.00,718.00" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="311.70,675.00 311.70,729.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <polyline points="307.70,728.00 315.70,718.00" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="200.00,723.00 311.70,723.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <text x="255.85" y="715" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(0 255.85 715)">10.00</text>
-<text x="56" y="764" font-size="18" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 56 764)">高度含主板板厚。键帽、螺丝头、焊脚、线束和外壳未计入。</text>
+<text x="56" y="764" font-size="18" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 56 764)">Height includes the mainboard. Keycaps, screws, solder joints, wiring and enclosure are excluded.</text>
 <text x="1043" y="190" font-size="24" fill="#08745f" font-weight="700" text-anchor="start" transform="rotate(0 1043 190)">02</text>
-<text x="1098" y="190" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 1098 190)">显示面坐标   /   单位 mm</text>
-<text x="1043" y="239" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 239)">O 为主板左后角的上表面。X 向右，Y 向键盘，Z 向上。</text>
+<text x="1098" y="190" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 1098 190)">Display face coordinates   /   mm</text>
+<text x="1043" y="239" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 239)">Origin at the rear left corner of the PCB top. X right, Y toward keypad, Z up.</text>
 <rect x="1043" y="270" width="697" height="47" fill="#f1f6f7" stroke="none" stroke-width="1.6"/>
-<text x="1063" y="302" font-size="20" fill="#476978" font-weight="600" text-anchor="start" transform="rotate(0 1063 302)">数码管正面</text>
+<text x="1063" y="302" font-size="20" fill="#476978" font-weight="600" text-anchor="start" transform="rotate(0 1063 302)">Display face</text>
 <text x="1449" y="302" font-size="20" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(0 1449 302)">Y</text>
 <text x="1650" y="302" font-size="20" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(0 1650 302)">Z</text>
 <text x="1063" y="356" font-size="20" fill="#ad5b0a" font-weight="700" text-anchor="start" transform="rotate(0 1063 356)">A</text>
-<text x="1113" y="356" font-size="20" fill="#142f40" font-weight="400" text-anchor="start" transform="rotate(0 1113 356)">上边中点</text>
+<text x="1113" y="356" font-size="20" fill="#142f40" font-weight="400" text-anchor="start" transform="rotate(0 1113 356)">Top midpoint</text>
 <text x="1449" y="356" font-size="22" fill="#142f40" font-weight="400" text-anchor="middle" transform="rotate(0 1449 356)">20.13</text>
 <text x="1650" y="356" font-size="22" fill="#142f40" font-weight="400" text-anchor="middle" transform="rotate(0 1650 356)">34.96</text>
 <polyline points="1043.00,377.00 1740.00,377.00" stroke="#cfdee2" fill="none" stroke-width="1.2" stroke-dasharray="none"/>
 <rect x="1043" y="379" width="697" height="61" fill="#fff5e4" stroke="none" stroke-width="1.6"/>
 <text x="1063" y="419" font-size="20" fill="#ad5b0a" font-weight="700" text-anchor="start" transform="rotate(0 1063 419)">C</text>
-<text x="1113" y="419" font-size="20" fill="#142f40" font-weight="600" text-anchor="start" transform="rotate(0 1113 419)">双管中心</text>
+<text x="1113" y="419" font-size="20" fill="#142f40" font-weight="600" text-anchor="start" transform="rotate(0 1113 419)">Center</text>
 <text x="1449" y="419" font-size="22" fill="#142f40" font-weight="600" text-anchor="middle" transform="rotate(0 1449 419)">25.98</text>
 <text x="1650" y="419" font-size="22" fill="#142f40" font-weight="600" text-anchor="middle" transform="rotate(0 1650 419)">31.12</text>
 <polyline points="1043.00,440.00 1740.00,440.00" stroke="#cfdee2" fill="none" stroke-width="1.2" stroke-dasharray="none"/>
 <text x="1063" y="482" font-size="20" fill="#ad5b0a" font-weight="700" text-anchor="start" transform="rotate(0 1063 482)">B</text>
-<text x="1113" y="482" font-size="20" fill="#142f40" font-weight="400" text-anchor="start" transform="rotate(0 1113 482)">下边中点</text>
+<text x="1113" y="482" font-size="20" fill="#142f40" font-weight="400" text-anchor="start" transform="rotate(0 1113 482)">Base midpoint</text>
 <text x="1449" y="482" font-size="22" fill="#142f40" font-weight="400" text-anchor="middle" transform="rotate(0 1449 482)">31.83</text>
 <text x="1650" y="482" font-size="22" fill="#142f40" font-weight="400" text-anchor="middle" transform="rotate(0 1650 482)">27.28</text>
 <polyline points="1043.00,503.00 1740.00,503.00" stroke="#cfdee2" fill="none" stroke-width="1.2" stroke-dasharray="none"/>
-<text x="1043" y="545" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 545)">三点共用 X = 72.45，显示面外缘 X = 28.70 至 116.20。</text>
-<text x="1043" y="604" font-size="23" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 1043 604)">面板开窗参考</text>
+<text x="1043" y="545" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 545)">All three points lie at X = 72.45. Display edges span X = 28.70 to 116.20.</text>
+<text x="1043" y="604" font-size="23" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 1043 604)">Window for digits only</text>
 <text x="1043" y="649" font-size="30" fill="#ad5b0a" font-weight="700" text-anchor="start" transform="rotate(0 1043 649)">88.50 × 15.00</text>
-<text x="1310" y="647" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1310 647)">沿斜面，每边预留 0.50</text>
-<text x="1043" y="694" font-size="19" fill="#142f40" font-weight="400" text-anchor="start" transform="rotate(0 1043 694)">透明盖板内面若沿法线外移 1.00，中心随之移动至</text>
+<text x="1310" y="647" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1310 647)">0.50 per side in the display plane</text>
+<text x="1043" y="694" font-size="19" fill="#142f40" font-weight="400" text-anchor="start" transform="rotate(0 1043 694)">Center of the cover after a 1.00 offset along the outward normal</text>
 <text x="1043" y="735" font-size="22" fill="#08745f" font-weight="700" text-anchor="start" transform="rotate(0 1043 735)">X  72.45      Y  26.53      Z  31.96</text>
 <text x="56" y="839" font-size="24" fill="#08745f" font-weight="700" text-anchor="start" transform="rotate(0 56 839)">03</text>
-<text x="111" y="839" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 111 839)">沿显示面正视   /   数码管实体外形</text>
-<text x="962" y="839" font-size="18" fill="#476978" font-weight="500" text-anchor="end" transform="rotate(0 962 839)">LED 板 134.50 × 37.75</text>
+<text x="111" y="839" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 111 839)">Front view   /   Display packages</text>
+<text x="962" y="839" font-size="18" fill="#476978" font-weight="500" text-anchor="end" transform="rotate(0 962 839)">LED board 134.50 × 37.75</text>
 <rect x="82" y="924" width="833.9" height="234.05" fill="#e1f4ed" stroke="#08745f" stroke-width="1.8"/>
 <rect x="82.0" y="973.6" width="10.85" height="184.45000000000002" fill="#9fbad5" stroke="#385f89" stroke-width="1.3"/>
 <rect x="905.0500000000001" y="973.6" width="10.85" height="184.45000000000002" fill="#9fbad5" stroke="#385f89" stroke-width="1.3"/>
@@ -201,14 +201,14 @@
 <text x="952" y="969.9074598" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(-90 952 969.9074598)">14.00</text>
 <polyline points="498.63,1011.45 498.64,1124.26 636.90,1124.26" stroke="#ad5b0a" fill="none" stroke-width="1.4" stroke-dasharray="none"/>
 <circle cx="498.63" cy="1011.45" r="3" fill="#ad5b0a" stroke="none" stroke-width="1.5"/>
-<text x="636.9" y="1116.26" font-size="18" fill="#ad5b0a" font-weight="600" text-anchor="end" transform="rotate(0 636.9 1116.26)">中缝 0.50</text>
+<text x="636.9" y="1116.26" font-size="18" fill="#ad5b0a" font-weight="600" text-anchor="end" transform="rotate(0 636.9 1116.26)">Gap 0.50</text>
 <polyline points="796.16,1065.73 802.44,1124.26 896.06,1124.26" stroke="#08745f" fill="none" stroke-width="1.4" stroke-dasharray="none"/>
 <circle cx="796.16" cy="1065.73" r="3" fill="#08745f" stroke="none" stroke-width="1.5"/>
-<text x="896.0600000000001" y="1116.26" font-size="18" fill="#08745f" font-weight="600" text-anchor="end" transform="rotate(0 896.0600000000001 1116.26)">背面接线</text>
-<text x="56" y="1203" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 56 1203)">两管中心距 44.00，上边距 LED 板上缘 0.404。</text>
-<text x="56" y="1236" font-size="18" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 56 1236)">下方指示灯位于双管窗口外，面板需另留透光位置。</text>
+<text x="896.0600000000001" y="1116.26" font-size="18" fill="#08745f" font-weight="600" text-anchor="end" transform="rotate(0 896.0600000000001 1116.26)">Rear cable</text>
+<text x="56" y="1203" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 56 1203)">Display centers are 44.00 apart. The top edges sit 0.404 below the LED board edge.</text>
+<text x="56" y="1236" font-size="18" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 56 1236)">Indicators below the displays need a separate opening or a taller window.</text>
 <text x="1043" y="839" font-size="24" fill="#08745f" font-weight="700" text-anchor="start" transform="rotate(0 1043 839)">04</text>
-<text x="1098" y="839" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 1098 839)">主板俯视   /   显示面投影</text>
+<text x="1098" y="839" font-size="24" fill="#142f40" font-weight="700" text-anchor="start" transform="rotate(0 1098 839)">Top view   /   Mainboard</text>
 <polyline points="1066.00,921.00 1066.00,893.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <polyline points="1062.00,904.00 1070.00,894.00" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="1672.10,921.00 1672.10,893.00" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
@@ -278,12 +278,12 @@
 <polyline points="1732.00,1062.06 1740.00,1052.06" stroke="#476978" fill="none" stroke-width="1.7" stroke-dasharray="none"/>
 <polyline points="1736.00,1008.14 1736.00,1057.06" stroke="#476978" fill="none" stroke-width="1.1" stroke-dasharray="none"/>
 <text x="1727" y="1032.5996010544081" font-size="19" fill="#476978" font-weight="600" text-anchor="middle" transform="rotate(-90 1727 1032.5996010544081)">11.70</text>
-<text x="1368.8327779400001" y="1103.74" font-size="18" fill="#08745f" font-weight="600" text-anchor="middle" transform="rotate(0 1368.8327779400001 1103.74)">显示面俯视投影   87.50 × 11.70</text>
+<text x="1368.8327779400001" y="1103.74" font-size="18" fill="#08745f" font-weight="600" text-anchor="middle" transform="rotate(0 1368.8327779400001 1103.74)">Display projection   87.50 × 11.70</text>
 <circle cx="1066.00" cy="924.00" r="4" fill="#142f40" stroke="none" stroke-width="1.5"/>
 <text x="1047" y="932" font-size="16" fill="#142f40" font-weight="600" text-anchor="start" transform="rotate(0 1047 932)">O</text>
-<text x="1043" y="1203" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 1203)">显示面投影距主板后缘 20.13 至 31.83。</text>
-<text x="1043" y="1236" font-size="18" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 1236)">两支架沿主板边缘布置，距后缘 10.00 至 55.00。</text>
+<text x="1043" y="1203" font-size="19" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 1203)">The display face spans 20.13 to 31.83 from the rear edge.</text>
+<text x="1043" y="1236" font-size="18" fill="#476978" font-weight="400" text-anchor="start" transform="rotate(0 1043 1236)">The side brackets extend from 10.00 to 55.00 along the board edges.</text>
 <polyline points="56.00,1261.00 1744.00,1261.00" stroke="#142f40" fill="none" stroke-width="1.6" stroke-dasharray="none"/>
-<text x="56" y="1301" font-size="18" fill="#476978" font-weight="500" text-anchor="start" transform="rotate(0 56 1301)">外壳设计参考     /     部件名义尺寸     /     图中各视图比例不同</text>
-<text x="1744" y="1301" font-size="18" fill="#476978" font-weight="500" text-anchor="end" transform="rotate(0 1744 1301)">CAD 坐标采用向前为 −Y，图中 Y 为距后缘的正距离。</text>
+<text x="56" y="1301" font-size="18" fill="#476978" font-weight="500" text-anchor="start" transform="rotate(0 56 1301)">Enclosure reference   /   Nominal dimensions   /   Views use different scales</text>
+<text x="1744" y="1301" font-size="18" fill="#476978" font-weight="500" text-anchor="end" transform="rotate(0 1744 1301)">Y is the distance from the rear edge. Use negative Y in CAD.</text>
 </g></svg>
