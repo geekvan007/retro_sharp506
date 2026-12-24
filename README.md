@@ -27,12 +27,14 @@ The two-piece enclosure measures **151 × 186 × 50.4 mm** and uses the same mou
 
 ![Render of the Retro 506 with a translucent blue upper shell, a dark base and a tilted LED display](cad/enclosure/assembled.jpg)
 
-Print one [upper shell (STL)](cad/enclosure/upper.stl) and one [lower shell (STL)](cad/enclosure/lower.stl) at **100% scale**. All STL dimensions are in millimeters.
+Print one of each shell and bracket at **100% scale**. All STL dimensions are in millimeters. The two brackets are mirror images, each oriented with its flat base at Z = 0.
 
 Before printing both shells, use the rear test pieces to check your USB-C plug, the power switch and the two charging indicators. The [rear view](cad/enclosure/rear.jpg) shows how they line up.
 
 | Part | Files |
 |---|---|
+| Enclosure | [Upper shell (STL)](cad/enclosure/upper.stl) · [Lower shell (STL)](cad/enclosure/lower.stl) |
+| LED board brackets | [Left bracket (STL)](cad/left_bracket_v1.1.stl) · [Right bracket (STL)](cad/right_bracket_v1.1.stl) |
 | Rear panel fit test | [Upper STL](cad/enclosure/fit-rear-upper.stl) · [Lower STL](cad/enclosure/fit-rear-lower.stl) |
 | Front left corner fit test | [Upper STL](cad/enclosure/fit-left-upper.stl) · [Lower STL](cad/enclosure/fit-left-lower.stl) |
 | Front right corner fit test | [Upper STL](cad/enclosure/fit-right-upper.stl) · [Lower STL](cad/enclosure/fit-right-lower.stl) |
