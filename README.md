@@ -2,7 +2,7 @@
 
 Retro 506 pairs a large LED display with a mechanical keypad. The original build uses the **LI3301A**, a scientific calculator IC from 1985. The STM32 version shares its LI3301A CPU core with the desktop simulator. This repository also documents the original silicon, down to the transistor level.
 
-[STM32 firmware](#part-3-stm32-firmware-and-webhid) · [WebHID controls and recovery](#webhid-controls-and-recovery) · [ATE tests](#li3301a-factory-tests-ate)
+[Enclosure and print files](#enclosure-and-print-files) · [STM32 firmware](#part-3-stm32-firmware-and-webhid) · [WebHID controls and recovery](#webhid-controls-and-recovery) · [ATE tests](#li3301a-factory-tests-ate)
 
 ## Part 1: Hardware Build (LED Display & Mechanical Keypad)
 For several years, I was seeking a scientific calculator with a big screen and mechanical keyboard, so I built a retro one powered by a real vintage calculator ASIC.
@@ -20,6 +20,32 @@ For several years, I was seeking a scientific calculator with a big screen and m
 [Full image](https://postimg.cc/rDRKFgN9)
 
 [Demo video](https://www.youtube.com/shorts/Iv_z6_ydeSI)
+
+### Enclosure and print files
+
+The two-piece enclosure measures **151 × 186 × 50.4 mm** and uses the same mounting points on the v1.1, v1.2 and v1.3C mainboards. Four M2.5 screws pass through the lower shell and the mainboard into brass inserts in the upper shell.
+
+![Render of the Retro 506 with a translucent blue upper shell, a dark base and a tilted LED display](cad/enclosure/assembled.jpg)
+
+Print one [upper shell (STL)](cad/enclosure/upper.stl) and one [lower shell (STL)](cad/enclosure/lower.stl) at **100% scale**. All STL dimensions are in millimeters.
+
+Before printing both shells, use the rear test pieces to check your USB-C plug, the power switch and the two charging indicators. The [rear view](cad/enclosure/rear.jpg) shows how they line up.
+
+| Part | Files |
+|---|---|
+| Rear panel fit test | [Upper STL](cad/enclosure/fit-rear-upper.stl) · [Lower STL](cad/enclosure/fit-rear-lower.stl) |
+| Front left corner fit test | [Upper STL](cad/enclosure/fit-left-upper.stl) · [Lower STL](cad/enclosure/fit-left-lower.stl) |
+| Front right corner fit test | [Upper STL](cad/enclosure/fit-right-upper.stl) · [Lower STL](cad/enclosure/fit-right-lower.stl) |
+| Brass insert sizing gauge | [STL](cad/enclosure/insert-gauge.stl) |
+| Optional clear display cover | [STL](cad/enclosure/lens-optional.stl) · [DXF](cad/enclosure/lens-optional.dxf) |
+
+#### Exploded view of the v1.3C assembly
+
+The [left bracket](cad/left_bracket_v1.1.FCStd) and [right bracket](cad/right_bracket_v1.1.FCStd) hold the 1.0 mm LED board at 33.3° above the 1.2 mm mainboard. Fit the keycaps after fastening the shells.
+
+![Exploded view of the keycaps, upper shell, LED board, two display brackets, v1.3C mainboard and lower shell](cad/enclosure/exploded/506-exploded-en.png)
+
+[Enclosure STEP](cad/enclosure/enclosure.step) · [FreeCAD model](cad/enclosure/enclosure-usb69.FCStd) · [Exploded FreeCAD model](cad/enclosure/exploded/506-exploded.FCStd) · [Printing and assembly notes (Chinese)](cad/enclosure/README.md)
 
 ---
 
