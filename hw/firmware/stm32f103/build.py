@@ -70,7 +70,7 @@ def main():
     parser.add_argument("--out", type=Path, default=here / "build")
     parser.add_argument("--test", action="store_true", help="also run native simulation tests")
     parser.add_argument("--usb-trace", action="store_true", help="save first three EP0 enumeration summaries in RAM")
-    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution, 1.2.16 keeps the clock visible during automatic PC mode, 1.2.17 adds lock indicators and media controls, 1.2.18 swaps the two volume keys, 1.2.19 saves calculator state across power cycles, 1.2.20 filters standby inputs and reports idle blockers, 1.2.21 checks PB5 and verifies the ON column before wake")
+    parser.add_argument("--version", default="1.2.6", help="firmware major.minor.patch, each 0..255. 1.2.8 adds a 10 s final retry, 1.2.9 adds USB logs, 1.2.10 adds calculator idle clock scaling, 1.2.11 adds separate auto-off timers, 1.2.12 preserves the calculator on ON wake, 1.2.13 checks ON before wake, 1.2.14 filters idle timer inputs, 1.2.15 adds Flash settings, key tones, automatic PC mode and RAM execution, 1.2.16 keeps the clock visible during automatic PC mode, 1.2.17 adds lock indicators and media controls, 1.2.18 swaps the two volume keys, 1.2.19 saves calculator state across power cycles, 1.2.20 filters standby inputs and reports idle blockers, 1.2.21 checks PB5 and verifies the ON column before wake, 1.2.22 releases the D+ pull-up to check for cable removal")
     parser.add_argument("--pack", type=Path, help="package a custom application linked for the loader")
     args = parser.parse_args()
     parts = args.version.split(".")
@@ -139,8 +139,10 @@ def main():
             includes.append("-DCALC_STATE")
         if version >= 0x010214:
             includes.append("-DIDLE_GUARD")
-        if version == 0x010215:
+        if version in (0x010215, 0x010216):
             includes.extend(["-DVBUS_PROBE", "-DSTRICT_WAKE"])
+        if version == 0x010216:
+            includes.append("-DUSB_POWER_CHECK")
         if args.test:
             test = folder / "test.exe"
             subprocess.run(["gcc", "-std=c11", "-O2", *includes, "test.c", "-o", test],

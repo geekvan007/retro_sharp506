@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const api = Retro506;
+if (location.hash==='#powerTest') $('powerTest').open=true;
 if (location.hash==='#wakeTest') $('wakeTest').open=true;
 const names = ['Retro 506','Retro 506 Loader'];
 const filters = [1,2].map(productId => ({vendorId:0x1209,productId,usagePage:0xff00,usage:1}));
@@ -582,7 +583,7 @@ $('copyIdle').onclick=async()=>{
     $('copyIdle').textContent='Press Ctrl+C to copy';
   }
 };
-function showPower(conn,{IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE}) {
+function showPower(conn,{IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,USBCHK,WAKE}) {
   const hw=/^MHz=\d+ BAT_MHz=(\d+) STOP=(\d+) EXTI=(\d+)$/.exec(POWER);
   const pin=/^PB5=[01] BOOT=([01]) H=(\d+) L=(\d+) OFF=(\d+) MAX=(\d+)$/.exec(USBV);
   const ms=/ MS=(\d+)$/.exec(USBX);
@@ -592,7 +593,12 @@ function showPower(conn,{IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE}) {
   };
   const probe=/^REF=([012]) TEST=([012]) N=(\d+) GAP=(\d+) CR=(\d+) ODR=([01])$/.exec(USBPIN);
   const wake=/^SRC=([0-3]) IRQ=(\d+) REJECT=(\d+) ROW=(\d+)$/.exec(WAKE);
-  $('idlePower').hidden=!hw && !pin && !ms && !probe && !wake;
+  const check=/^PC=(\d+) DC=(\d+) UP=(\d+) MS=(\d+) EXT=(\d+)$/.exec(USBCHK);
+  $('idlePower').hidden=!hw && !pin && !ms && !probe && !wake && !check;
+  field('powerChecks',check ? check[1]+' / '+check[2] : undefined);
+  field('powerDrops',check?.[3]);
+  field('powerDelay',check && check[3]!=='0' ? check[4]+' ms' : undefined);
+  field('powerHeld',check?.[5]);
   field('wakeSource',wake ? ['None','ON/C','S1','USB sense'][wake[1]] : undefined);
   field('wakeRejected',wake?.[3]);
   const mask=Number(wake?.[4]);
@@ -601,11 +607,15 @@ function showPower(conn,{IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE}) {
     columns.map(i=>i===5?'K21 · F↔E':i===9?'K37 · ON/C':'K'+(4*i+1)).join(', ') || 'No contact') : undefined);
   field('suspendMax',probe ? probe[4]+' ms' : undefined);
   field('pinSample',probe ? ['Pending','Low','High'][probe[1]]+' / '+['Untested','Low','High'][probe[2]] : undefined);
-  $('probeHint').hidden=!probe;
-  $('probeHint').textContent=!probe ? '' :
+  $('probeHint').hidden=!probe && !check;
+  $('probeHint').textContent=check ?
+    (check[3]!=='0' ? 'Battery power was detected after releasing D+. The delay excludes the initial wait for USB traffic to stop.' :
+     check[5]!=='0' ? 'External power was still present during a D+ check. This is normal on a charger. See PB5 edges for later cable changes.' :
+     'No completed D+ checks since startup. A direct change on PB5 can switch the board to battery power without a check.') :
+    !probe ? '' :
     probe[1]==='2' ? 'PB5 rose with USB active. The board skipped the suspend test. Check the connection to Q1.' :
     probe[2]==='2' ? 'PB5 rose with the internal pull-up during suspend. Check the battery interval and automatic sleep count.' :
-    probe[2]==='1' ? 'PB5 stayed low even with the internal pull-up during suspend. If the cable was removed, check R15 and Q1.' :
+    probe[2]==='1' ? 'PB5 stayed low during the internal pull-up test. Check the PB5 edges and last battery clock after reconnecting.' :
     'No pull-up test during suspend. A normal VBUS drop can occur before the 500 ms test window.';
   field('awakeTime',ms ? Math.floor(Number(ms[1])/1000)+' s' : undefined);
   field('batteryClock',hw ? (hw[1]==='0'?'No sample':hw[1]+' MHz') : undefined);
@@ -617,7 +627,7 @@ function showPower(conn,{IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE}) {
   $('idleReport').value=[
     'v'+api.version(conn.state.version)+' '+$('mode').textContent+' MENU='+Number(!!conn.menu),
     timers && 'AUTO_OFF CALC='+timers[0]+' CLOCK='+timers[1],
-    ...Object.entries({IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,WAKE})
+    ...Object.entries({IDLE,IDLEWHY,POWER,USBV,USBX,USBLOG,USBPIN,USBCHK,WAKE})
       .filter(([,value])=>value!==undefined).map(([key,value])=>key+' '+(value||'unavailable'))
   ].filter(Boolean).join('\n');
   $('copyIdle').textContent='Copy report';
@@ -632,8 +642,9 @@ async function readIdle(conn) {
   // These independent, read-only counters are useful in both cases.
   const report={};
   try {
-    for (const cmd of ['IDLE','POWER','USBV','USBX','USBLOG','USBPIN','WAKE','IDLEWHY']) {
-      if ((cmd==='USBPIN' || cmd==='WAKE') && conn.state.version!==0x010215) continue;
+    for (const cmd of ['IDLE','POWER','USBV','USBX','USBLOG','USBPIN','WAKE','USBCHK','IDLEWHY']) {
+      if ((cmd==='USBPIN' || cmd==='WAKE') && ![0x010215,0x010216].includes(conn.state.version)) continue;
+      if (cmd==='USBCHK' && conn.state.version!==0x010216) continue;
       if (cmd==='IDLEWHY' && (conn.state.version<0x010214 || report.IDLE==='NONE')) continue;
       if (session!==conn) return;
       report[cmd]=await sendText(cmd);

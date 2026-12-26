@@ -5,7 +5,8 @@
 /* The loader and app are different USB devices. Keep the host-visible disconnect long
    enough for host removal, including after a warm reset with VBUS present.
    Only retry an initial enumeration. Once configured, never deliberately
-   pull down a working, suspended or host-reset connection. */
+   pull down a working, suspended or host-reset connection here.
+   The v1.2.22 diagnostic can separately release PA6 on sustained silence. */
 enum { USB_GAP_MS=1500, USB_RETRY_GAP_MS=3000, USB_ENUM_MS=8000, USB_RETRY_LIMIT=2 };
 static inline uint32_t usb_gap_ms(unsigned retries) {
 #ifdef USB_LONG_FINAL_RETRY
@@ -14,7 +15,7 @@ static inline uint32_t usb_gap_ms(unsigned retries) {
 #endif
     return retries ? USB_RETRY_GAP_MS : USB_GAP_MS;
 }
-enum { USB_OFF, USB_GAP, USB_PROBING, USB_READY };
+enum { USB_OFF, USB_GAP, USB_PROBING, USB_READY, USB_CHECK };
 typedef struct {
     uint32_t since;
     unsigned phase, retries;

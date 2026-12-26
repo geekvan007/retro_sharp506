@@ -8,10 +8,10 @@
 <title>Retro 506 · WebHID Firmware</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=1210">
-<script defer src="protocol.js?v=1221"></script>
-<link rel="stylesheet" href="releases.css?v=1221">
-<script defer src="releases.js?v=1221"></script>
-<script defer src="update.js?v=1221"></script>
+<script defer src="protocol.js?v=1222"></script>
+<link rel="stylesheet" href="releases.css?v=1222">
+<script defer src="releases.js?v=1222"></script>
+<script defer src="update.js?v=1222"></script>
 </head>
 <body>
 <header>
@@ -33,12 +33,12 @@
       </div>
       <div id="versions" role="group" aria-label="Firmware version"></div>
       <dl>
-        <div><dt>Package</dt><dd id="fileName">retro506-v1.2.21.r506</dd></div>
+        <div><dt>Package</dt><dd id="fileName">retro506-v1.2.22.r506</dd></div>
         <div><dt>Image size</dt><dd id="size">—</dd></div>
         <div><dt>CRC32</dt><dd id="crc">—</dd></div>
       </dl>
       <div class="files">
-        <a id="download" href="retro506-v1.2.21.r506" download>Download v1.2.21 ↓</a>
+        <a id="download" href="retro506-v1.2.22.r506" download>Download v1.2.22 ↓</a>
         <button id="choose" type="button">Choose file…</button>
         <input id="file" hidden type="file" accept=".r506">
       </div>
@@ -65,6 +65,9 @@
   <aside>
     <details open><summary>What if USB does not reconnect?</summary>
       <p>The board may fail to reconnect in calculator mode when using a USB hub. After verification, wait 45 seconds. If needed, keep the battery installed, unplug USB for 10 seconds, reconnect to the same port and select Retro 506. Check the version before attempting another write.</p>
+    </details>
+    <details><summary>How do I check battery operation on v1.2.22?</summary>
+      <p>With the battery installed and S1 in clock mode, unplug USB for 20 seconds. Reconnect and open <a href="../webhid/?version=1.2.22#powerTest">Device controls</a>. Look for 12 MHz under Last battery clock. The same guide covers a charger without a data connection.</p>
     </details>
     <details><summary>How do I test wake on v1.2.21?</summary>
       <p>Open <a href="../webhid/?version=1.2.21#wakeTest">Device controls</a> and set the calculator timer to 1 minute. Switch to calculator mode, unplug USB and wait 70 seconds. Tap F↔E once. The display should stay dark. Reconnect USB without resetting and copy the Standby report under Last battery session.</p>

@@ -84,6 +84,11 @@ static uint32_t k1_since, off_pressed;
 static void receive(unsigned source, char c);
 #include "usb_attach.h"
 static usb_attach_t usb_link;
+#ifdef USB_POWER_CHECK
+#include "usb_power_check.h"
+static usb_power_t usb_power;
+static bool bus_activity;
+#endif
 #ifdef IDLE_MONITOR
 #include "idle_monitor.h"
 static idle_log_t idle_log;
@@ -559,6 +564,14 @@ static void command(const char *s) {
         /* Already formatted. */
 #endif
 #ifdef VBUS_PROBE
+#ifdef USB_POWER_CHECK
+    } else if (equal(s,"USBCHK")) {
+        append("PC="); number(usb_power.host,1);
+        append(" DC="); number(usb_power.supply,1);
+        append(" UP="); number(usb_power.removed,1);
+        append(" MS="); number(usb_power.delay_ms,1);
+        append(" EXT="); number(usb_power.retained,1);
+#endif
     } else if (equal(s,"USBPIN")) {
         append("REF="); number(vbus_probe.reference,1);
         append(" TEST="); number(vbus_probe.result,1);
@@ -880,6 +893,10 @@ static void io_init(bool keep_calc) {
     (void)keep_calc;
 #endif
     usb_link=(usb_attach_t){0};
+#ifdef USB_POWER_CHECK
+    power_clear(&usb_power);
+    bus_activity=false;
+#endif
     gpio(0x40011000u,13,0); /* unused PC13 */
     low(B,0); gpio(B,0,2);
     low(B,3); gpio(B,3,2);  /* PB3 was JTDO until SWD-only remap */
@@ -1096,11 +1113,24 @@ void reset(void) {
         if (vbus!=(usb_link.phase!=USB_OFF)) idle_since=ticks;
 #endif
         if (!vbus && usb_link.phase!=USB_OFF) ++usb_hist.unplugged;
+#ifdef USB_POWER_CHECK
+        usb_action_t action=power_usb_step(&usb_power,&usb_link,ticks,vbus,configured);
+#else
         usb_action_t action=usb_step(&usb_link,ticks,vbus,configured);
+#endif
         if (action==USB_DETACH) {
-            if (usb_hist.stage<USB_SEEN_CONFIG) usb_failed_attempt(&usb_hist);
-            usb_connect(false);
-            if (vbus) usb_hold_low();
+#ifdef USB_POWER_CHECK
+            if (usb_link.phase==USB_CHECK) {
+                /* External power is still present. Retire the PHY for the
+                   charge-only interval without counting a failed transfer. */
+                usb_connect(false);
+            } else
+#endif
+            {
+                if (usb_hist.stage<USB_SEEN_CONFIG) usb_failed_attempt(&usb_hist);
+                usb_connect(false);
+                if (vbus) usb_hold_low();
+            }
         } else if (action==USB_HOLD) usb_hold_low();
         else if (action==USB_RELEASE) gpio(A,6,0);
 #ifdef CALC_DYNAMIC_CLOCK
@@ -1110,11 +1140,27 @@ void reset(void) {
 #endif
         if (target!=plan) change_speed(target);
         if (action==USB_ATTACH) {
+#ifdef USB_POWER_CHECK
+            /* The quiet interval left PA6 floating. Restore the normal
+               pre-attach state before usb_connect() enables the pull-up. */
+            usb_hold_low();
+#endif
             usb_connect(true);
             SEG_LOG(diag.since=usb_link.since);
         }
         if (!vbus) last_battery_mhz=plan->mhz;
+#ifdef USB_POWER_CHECK
+        if (attached && usb_link.phase!=USB_CHECK) {
+            /* A silent HID device still sees SOF frames. Clear only SOF,
+               leaving RESET, WKUP and endpoint events for usb_poll(). */
+            uint16_t flags=ISTR;
+            if (flags&0x9600u) bus_activity=true;
+            if (flags&0x0200u) ISTR=(uint16_t)~0x0200u;
+            usb_poll();
+        }
+#else
         usb_poll();
+#endif
 #ifdef RAM_EXEC
         ram_poll(vbus);
 #endif
@@ -1127,6 +1173,17 @@ void reset(void) {
                startup, loader, update or transient disconnect handling. */
             vbus_observe(&vbus_probe,last,vbus && attached && configured &&
                          !enter_loader && ram_transfer.stage==RAM_IDLE,usb_suspended);
+#endif
+#ifdef USB_POWER_CHECK
+            bool blocked=enter_loader || sleep_requested || ram_transfer.stage!=RAM_IDLE;
+            if (power_check_due(&usb_power,&usb_link,last,configured,usb_suspended,
+                                bus_activity || (attached && (ISTR&0x9600u)),blocked)) {
+                /* Do not drive either data pin. Check PB5 with just the
+                   external D+ pull-up released, before powering off USB. */
+                gpio(A,6,0);
+                SEG_LOG(diag_mark(usb_power.checking==CHECK_HOST?'P':'N'));
+            }
+            bus_activity=false;
 #endif
             scan_keys();
             if (tone_end && (int32_t)(ticks-tone_end)>=0) beep(0);

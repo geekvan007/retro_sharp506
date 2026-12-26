@@ -176,9 +176,19 @@ The loader verifies Flash before acknowledging commit. Check application mode, M
 | 3 | USB address applied |
 | 4 | Host selected the configuration |
 
+### USB power detection in v1.2.22
+
+Build with `python build.py --version 1.2.22 --test`. Install `build/power-1222/retro506.r506` using the [quick updater](https://geekvan007.github.io/retro_sharp506/firmware/?version=1.2.22) or [Device controls](https://geekvan007.github.io/retro_sharp506/webhid/?version=1.2.22#powerTest). The application preserves the loader, ROM, settings and both calculator save slots.
+
+After three seconds of continuous suspend on a configured computer, the firmware releases the D+ pull-up on PA6 and checks PB5 with the USB peripheral and display still powered. If PB5 rises, the board switches to battery operation. If PB5 stays low for three seconds, the board keeps external-power mode and restarts USB. A sleeping computer may re-enumerate the device.
+
+A charger may never configure USB. After the initial enumeration attempts, the firmware also releases PA6 on a quiet bus. With external power still present it periodically advertises again so a host can connect later. Only the PB5 reading starts battery timing. A quiet charger can increment the enumeration failure count.
+
+To test, keep the battery connected and the clock visible. Unplug the computer for 20 seconds, reconnect and check **Last battery clock** for 12 MHz. For a power-only charger, unplug the computer for 10 seconds, connect the charger for 50 seconds, then unplug it for 15 seconds before reconnecting the computer. Compare **Last battery session** and **Standby report** before and after each test. A reset clears the counters. CPU speed alone cannot establish battery current.
+
 ### Wake and PB5 diagnostic build v1.2.21
 
-Run `python build.py --version 1.2.21 --test` to build the local test image. The loader, timer values, calculator saves and ROM layout are unchanged. The diagnostic is enabled only for this version.
+Run `python build.py --version 1.2.21 --test` to build the local test image. The loader, timer values, calculator saves and ROM layout are unchanged. The v1.2.22 build retains the wake and PB5 diagnostics.
 
 After the original four COL10 checks, two isolated ROW1 scans must both show only K37. Any extra column, including F↔E on COL6, disqualifies a keyboard wake. A valid S1 or USB transition can still wake the device. A held key cannot be identified if it produces no interrupt and the MCU stays asleep. The wake report keeps the last accepted source and the most recent rejection separately until reset.
 
@@ -341,8 +351,9 @@ J3 pins from pin 1 are GND, TXD and RXD. Use 115200 baud, 8N1. USB CDC accepts t
 | `USB` | VBUS, configured flag and initial enumeration retry count for this attachment (v1.2.5 and later) |
 | `USBLOG` | Attempts, failed attempts, last failed and current USB stages and observed VBUS drops since boot (v1.2.6 and later) |
 | `IDLE` | v1.2.14+. Returns `NONE` before the first battery sample or `CALC 1 60 3 1 2 0 1 0`. In order, the fields give mode (`CALC` or `CLOCK`), minutes (0 disables), peak idle seconds, rejected key pulses, accepted presses, brief VBUS pulses, mode changes, automatic Stop requests and manual Stop requests. Event counts saturate at 65535. |
-| `WAKE` | v1.2.21 only. SRC indicates the last accepted wake (0 none, 1 ON/C, 2 S1, 3 USB sense). IRQ is the pending EXTI mask for that decision. REJECT counts failed ROW1 checks. ROW is the last rejected column mask, bits 0–9 for COL1–10, bit 10 for a low row with all columns released. ROW=32 means F↔E, distinct from IRQ=32 for PB5. |
-| `USBPIN` | v1.2.21 only. REF and TEST give PB5 during the active USB and suspend pull-up checks (0 untested, 1 low, 2 high). N counts suspend checks. GAP is the longest observed configured suspend with PB5 low, in awake ms. CR and ODR show the current GPIO mode and latch. CR=4 is floating input. CR=8 with ODR=1 is input pull-up. |
+| `WAKE` | v1.2.21 and v1.2.22. SRC indicates the last accepted wake (0 none, 1 ON/C, 2 S1, 3 USB sense). IRQ is the pending EXTI mask for that decision. REJECT counts failed ROW1 checks. ROW is the last rejected column mask, bits 0–9 for COL1–10, bit 10 for a low row with all columns released. ROW=32 means F↔E, distinct from IRQ=32 for PB5. |
+| `USBCHK` | v1.2.22. PC and DC count checks after configured suspend and unconfigured silence. UP counts PB5 rises during the three-second PA6 check. MS is the most recent such delay in milliseconds. EXT counts checks that ended with external power still detected. Later charger removals appear in USBV and USBLOG without incrementing UP. |
+| `USBPIN` | v1.2.21 and v1.2.22. REF and TEST give PB5 during the active USB and suspend pull-up checks (0 untested, 1 low, 2 high). N counts suspend checks. GAP is the longest observed configured suspend with PB5 low, in awake ms. CR and ODR show the current GPIO mode and latch. CR=4 is floating input. CR=8 with ODR=1 is input pull-up. |
 | `IDLEWHY` | v1.2.20+. Awake seconds and last idle seconds on battery, last pressed K number, longest held K number and duration in milliseconds. A zero K number means no contact recorded. |
 | `POWER` | Current MHz, last battery-only MHz (0 until observed), hardware Stop exits since boot, and last EXTI mask in decimal. ROW1 = 1, S1 = 16, USB = 32. An EXTI flag identifies a line. It cannot identify a key. From v1.2.13 a rejected edge can count as a hardware Stop exit while the display stays off. |
 | `TIME` | Local time in 24-hour `HH:MM:SS` format |

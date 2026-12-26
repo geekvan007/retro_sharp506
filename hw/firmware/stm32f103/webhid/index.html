@@ -65,6 +65,10 @@
             <div hidden><dt>Last rejected contact</dt><dd id="wakeRow"></dd></div>
             <div hidden><dt>Longest USB suspend</dt><dd id="suspendMax"></dd></div>
             <div hidden><dt>PB5 active / suspend</dt><dd id="pinSample"></dd></div>
+            <div hidden><dt>D+ checks · PC / no data</dt><dd id="powerChecks"></dd></div>
+            <div hidden><dt>Power drops during checks</dt><dd id="powerDrops"></dd></div>
+            <div hidden><dt>Last D+ release delay</dt><dd id="powerDelay"></dd></div>
+            <div hidden><dt>Checks with power present</dt><dd id="powerHeld"></dd></div>
             <div hidden><dt>Stop exits since boot</dt><dd id="hwStops"></dd></div>
             <div hidden><dt>Last EXTI mask</dt><dd id="hwWake"></dd></div>
           </dl>
@@ -248,6 +252,16 @@
         </div>
         <small>Each key shows its marking above its PC action. Hold a key to see it highlighted while connected. Media actions depend on the operating system and player.</small>
       </div>
+    </details>
+    <details id="powerTest">
+      <summary>How do I check USB power detection on v1.2.22?</summary>
+      <ol>
+        <li>Keep the battery connected and set S1 to clock mode. Note the PB5 high / low edge counts in Last battery session. Leave the display on throughout the test.</li>
+        <li>For a computer, unplug the board for 20 seconds. Reconnect and click Connect device. Last battery clock should show 12 MHz, and each edge count should increase by one.</li>
+        <li>For a power-only charger, first disconnect the computer for 10 seconds. Connect the charger for 50 seconds, unplug it for 15 seconds, then reconnect to the computer. Each edge count should increase by two.</li>
+        <li>A D+ check releases the USB pull-up to let the board sense power loss. The delay starts when the pull-up is released. Checks with power still present are normal on a charger. A sleeping computer may reconnect the device.</li>
+        <li>Open Standby report to copy the counters before resetting or updating. They cover the time since startup.</li>
+      </ol>
     </details>
     <details id="keys">
       <summary>Key guide · Hold 2F for 1.2 seconds to open settings</summary>

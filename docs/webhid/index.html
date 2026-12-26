@@ -8,11 +8,11 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="../firmware/icon.svg" type="image/svg+xml">
   <title>Retro 506 · Device control</title>
-  <link rel="stylesheet" href="style.css?v=1221">
-  <link rel="stylesheet" href="../firmware/releases.css?v=1221">
-  <script defer src="../firmware/protocol.js?v=1221"></script>
-  <script defer src="../firmware/releases.js?v=1221"></script>
-  <script defer src="app.js?v=1221"></script>
+  <link rel="stylesheet" href="style.css?v=1222">
+  <link rel="stylesheet" href="../firmware/releases.css?v=1222">
+  <script defer src="../firmware/protocol.js?v=1222"></script>
+  <script defer src="../firmware/releases.js?v=1222"></script>
+  <script defer src="app.js?v=1222"></script>
 </head>
 <body>
   <header>
@@ -69,6 +69,10 @@
             <div hidden><dt>Last rejected contact</dt><dd id="wakeRow"></dd></div>
             <div hidden><dt>Longest USB suspend</dt><dd id="suspendMax"></dd></div>
             <div hidden><dt>PB5 active / suspend</dt><dd id="pinSample"></dd></div>
+            <div hidden><dt>D+ checks · PC / no data</dt><dd id="powerChecks"></dd></div>
+            <div hidden><dt>Power drops during checks</dt><dd id="powerDrops"></dd></div>
+            <div hidden><dt>Last D+ release delay</dt><dd id="powerDelay"></dd></div>
+            <div hidden><dt>Checks with power present</dt><dd id="powerHeld"></dd></div>
             <div hidden><dt>Stop exits since boot</dt><dd id="hwStops"></dd></div>
             <div hidden><dt>Last EXTI mask</dt><dd id="hwWake"></dd></div>
           </dl>
@@ -272,10 +276,20 @@
         <li>If the P dot flashes but nothing appears in Remote Desktop, plug the USB cable into the computer running the Remote Desktop client. Enable PC again, test in a local editor, then focus the remote window.</li>
       </ol>
     </details>
-    <details id="wakeTest">
-      <summary>How do I test standby and wake on v1.2.21?</summary>
+    <details id="powerTest">
+      <summary>How do I check USB power detection on v1.2.22?</summary>
       <ol>
-        <li>Set S1 to clock mode for the update. After reconnecting, check that Device shows v1.2.21.</li>
+        <li>Keep the battery connected and set S1 to clock mode. Note the PB5 high / low edge counts in Last battery session. Leave the display on throughout the test.</li>
+        <li>For a computer, unplug the board for 20 seconds. Reconnect and click Connect device. Last battery clock should show 12 MHz, and each edge count should increase by one.</li>
+        <li>For a power-only charger, first disconnect the computer for 10 seconds. Connect the charger for 50 seconds, unplug it for 15 seconds, then reconnect to the computer. Each edge count should increase by two.</li>
+        <li>A D+ check releases the USB pull-up to let the board sense power loss. The delay starts when the pull-up is released. Checks with power still present are normal on a charger. A sleeping computer may reconnect the device.</li>
+        <li>Open Standby report to copy the counters before resetting or updating. They cover the time since startup.</li>
+      </ol>
+    </details>
+    <details id="wakeTest">
+      <summary>How do I test standby and wake on v1.2.21 or v1.2.22?</summary>
+      <ol>
+        <li>Set S1 to clock mode for the update. After reconnecting, check that Device shows the selected version.</li>
         <li>In Settings, set the Calculator timer to 1 minute and click Save timers. Switch S1 to calculator mode, disconnect USB and enter 12 + 3 =. Leave the keys untouched for 70 seconds.</li>
         <li>When the display goes dark, tap F↔E. It should stay dark. If it does, press ON/C once and check that 15 returns. If F↔E lights the display, reconnect USB before pressing any more keys.</li>
         <li>Keep the battery connected. Click Connect device and open Last battery session → Standby report → Copy report. A key that produces no interrupt leaves no rejection record. Resetting the board clears the report.</li>

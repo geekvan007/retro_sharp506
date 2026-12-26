@@ -418,7 +418,13 @@ static void test_power(void) {
 #ifdef VBUS_PROBE
 #include "test_vbus_probe.h"
 #endif
+#ifdef USB_POWER_CHECK
+#include "test_usb_power_check.h"
+#endif
 int main(int argc, char **argv) {
+#ifdef USB_POWER_CHECK
+    test_usb_power_check();
+#endif
 #ifdef VBUS_PROBE
     test_vbus_probe();
 #endif
